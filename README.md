@@ -60,21 +60,22 @@ The project preserves a clean, modular, and maintainable architecture:
 
 ---
 
-## 🎨 Design System & Color Palette
+## 🎨 Design System & Color Palette (Emerald Clinical Identity — NO BLUE)
 
-KIANVISION HEALTH follows a custom enterprise healthcare design system:
+KIANVISION HEALTH follows a sophisticated healthcare-inspired **Forest Emerald + Sage + Warm Ivory + Charcoal** visual identity:
 
 | Role / Element | Color Variable | Hex Code | Purpose |
 | :--- | :--- | :--- | :--- |
-| **Primary Navy** | `--primary` | `#102A43` | Main header, text headings, branding |
-| **Clinical Blue** | `--primary-blue` | `#247BA0` | Primary buttons, active tabs, calendar badges |
-| **Healthcare Teal** | `--accent` | `#16A085` | Success indicators, verified prescriptions |
-| **Soft Mint** | `--mint` | `#DFF5EF` | Background accents, selected pills, badges |
-| **Main Background** | `--background` | `#F5F8FC` | Application viewport background |
-| **Card Surface** | `--surface` | `#FFFFFF` | Elevating panels, cards, modals |
-| **Primary Text** | `--text-primary`| `#102A43` | High-contrast readable typography |
-| **Secondary Text**| `--text-secondary`| `#627D98` | Subtitles, labels, hints |
-| **Borders** | `--border` | `#D9E2EC` | Clean division lines and input borders |
+| **Forest Emerald** | `--primary` | `#174A3A` | Sidebar navigation, primary buttons, branding |
+| **Dark Forest** | `--primary-dark` | `#10382B` | Button hover, sidebar footer |
+| **Clinical Green** | `--primary-light`| `#2F6B55` | Specialty indicators, interactive highlights |
+| **Sage** | `--accent` | `#78A68F` | Active menu accents, icon accents |
+| **Pale Sage** | `--accent-soft` | `#E3EFE8` | Soft panels, badges, icon containers |
+| **Warm Ivory** | `--background` | `#F7F6F1` | Primary application background |
+| **Clean White** | `--surface` | `#FFFFFF` | Elevating panels, cards, modals |
+| **Charcoal** | `--text-primary` | `#17211D` | High-contrast readable typography |
+| **Gray-Green** | `--text-secondary`| `#66736C`| Descriptions, supporting metadata, timestamps |
+| **Sage Border** | `--border` | `#DCE3DE` | Clean borders |
 
 ---
 

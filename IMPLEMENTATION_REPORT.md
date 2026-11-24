@@ -127,17 +127,20 @@ Database modifications were implemented with dynamic checking (`migrate_db` in `
 
 ## 6. UI / UX Redesign
 
-The web application was rebuilt using the official **KIANVISION HEALTH** design system:
+The web application was rebuilt using the official **KIANVISION HEALTH** emerald clinical design system (Strictly NO BLUE):
 - **Product Name**: KIANVISION HEALTH
 - **Tagline**: Care, Connected. Healthcare, Simplified.
-- **Palette**:
-  - Primary Navy: `#102A43`
-  - Clinical Blue: `#247BA0`
-  - Healthcare Teal: `#16A085`
-  - Soft Mint: `#DFF5EF`
-  - Main Background: `#F5F8FC`
-  - Surface: `#FFFFFF`
-  - Text Primary: `#102A43`
+- **Palette (NO BLUE)**:
+  - Forest Emerald: `#174A3A` (sidebar navigation, primary buttons, branding)
+  - Dark Forest: `#10382B` (hover states, sidebar footer)
+  - Clinical Green: `#2F6B55` (specialty indicators, interactive elements)
+  - Sage: `#78A68F` (accents, chart highlights)
+  - Pale Sage: `#E3EFE8` (soft panels, appointment backgrounds, icon wraps)
+  - Warm Ivory: `#F7F6F1` (primary application background)
+  - Clean White: `#FFFFFF` (cards, modals, tables, forms)
+  - Charcoal: `#17211D` (primary text, headings)
+  - Gray-Green: `#66736C` (secondary text, metadata)
+  - Sage Border: `#DCE3DE` (clean borders)
   - Text Secondary: `#627D98`
   - Borders: `#D9E2EC`
 - **Component Highlights**:

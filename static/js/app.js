@@ -1406,8 +1406,8 @@ async function loadAdminOverview() {
             <span>${escapeHtml(d.specialization)}</span>
             <span>${d.count} Appointments</span>
           </div>
-          <div style="background:#e2e8f0; border-radius:999px; height:8px; overflow:hidden;">
-            <div style="background:var(--primary-blue); height:8px; width:${Math.min(100, d.count * 15)}%;"></div>
+          <div style="background:var(--accent-soft); border-radius:999px; height:8px; overflow:hidden;">
+            <div style="background:var(--primary); height:8px; width:${Math.min(100, d.count * 15)}%;"></div>
           </div>
         </div>
       `).join("");
