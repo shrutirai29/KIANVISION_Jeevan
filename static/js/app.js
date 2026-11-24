@@ -103,22 +103,80 @@ async function checkAuthSession() {
   }
 }
 
+function toggleProfileDropdown() {
+  const dropdown = document.getElementById("userProfileDropdown");
+  if (!dropdown) return;
+  dropdown.classList.toggle("show");
+}
+
+function closeProfileDropdown() {
+  const dropdown = document.getElementById("userProfileDropdown");
+  if (dropdown) dropdown.classList.remove("show");
+}
+
+// Close dropdown when clicking outside
+document.addEventListener("click", (e) => {
+  const wrapper = document.getElementById("userProfileWrapper");
+  if (wrapper && !wrapper.contains(e.target)) {
+    closeProfileDropdown();
+  }
+});
+
+function pluralize(count, singular, plural) {
+  return count === 1 ? singular : plural;
+}
+
+function formatFullDate(dateStr) {
+  if (!dateStr) return "";
+  try {
+    const parts = dateStr.split("-");
+    if (parts.length === 3) {
+      const year = parseInt(parts[0], 10);
+      const month = parseInt(parts[1], 10) - 1;
+      const day = parseInt(parts[2], 10);
+      const d = new Date(year, month, day);
+      return d.toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+    }
+    return dateStr;
+  } catch (e) {
+    return dateStr;
+  }
+}
+
+function getDoctorInitial(name) {
+  if (!name) return "D";
+  const clean = name.replace(/^Dr\.\s*/i, "").trim();
+  return clean ? clean.charAt(0).toUpperCase() : "D";
+}
+
 function updateAuthUI() {
   const nameEl = document.getElementById("userDisplayName");
   const roleEl = document.getElementById("userRoleLabel");
   const avatarEl = document.getElementById("userAvatar");
   const logoutBtn = document.getElementById("btnLogout");
+  const dropdownNameEl = document.getElementById("dropdownUserName");
+  const dropdownEmailEl = document.getElementById("dropdownUserEmail");
+  const roleSelectorPill = document.getElementById("portalRoleSelector");
 
   if (currentUser) {
-    nameEl.textContent = currentUser.name || "User";
-    roleEl.textContent = currentRole;
-    avatarEl.textContent = (currentUser.name || "U").charAt(0).toUpperCase();
-    logoutBtn.style.display = "block";
+    if (nameEl) nameEl.textContent = currentUser.name || "User";
+    if (roleEl) roleEl.innerHTML = `${capitalize(currentRole)} <i class="fa-solid fa-chevron-down role-caret"></i>`;
+    if (avatarEl) avatarEl.textContent = (currentUser.name || "U").charAt(0).toUpperCase();
+    if (logoutBtn) logoutBtn.style.display = "block";
+    if (dropdownNameEl) dropdownNameEl.textContent = currentUser.name || "User";
+    if (dropdownEmailEl) dropdownEmailEl.textContent = currentUser.email || `${capitalize(currentRole)} Account`;
+    if (roleSelectorPill) {
+      // Hide top portal switcher when authenticated inside patient portal
+      roleSelectorPill.style.display = (currentRole && currentRole.toLowerCase() === "patient") ? "none" : "flex";
+    }
   } else {
-    nameEl.textContent = "Sign In";
-    roleEl.textContent = "Guest";
-    avatarEl.textContent = "G";
-    logoutBtn.style.display = "none";
+    if (nameEl) nameEl.textContent = "Sign In";
+    if (roleEl) roleEl.innerHTML = `Guest <i class="fa-solid fa-chevron-down role-caret"></i>`;
+    if (avatarEl) avatarEl.textContent = "G";
+    if (logoutBtn) logoutBtn.style.display = "none";
+    if (dropdownNameEl) dropdownNameEl.textContent = "Guest";
+    if (dropdownEmailEl) dropdownEmailEl.textContent = "Not signed in";
+    if (roleSelectorPill) roleSelectorPill.style.display = "flex";
   }
 
   // Update portal view visibility based on auth
@@ -474,127 +532,271 @@ async function loadSystemSummary() {
 // -----------------------------------------------------------------------------
 async function loadPatientDashboard() {
   if (!currentUser) return;
-  const hr = new Date().getHours();
-  const greeting = hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening";
-  document.getElementById("patientGreeting").textContent = `${greeting}, ${currentUser.name}`;
+  const patientDisplayName = (currentUser.name || "Patient").replace(/^Patient\s*/i, "");
+  document.getElementById("patientGreeting").textContent = `Welcome back, ${patientDisplayName} 👋`;
+  const subEl = document.getElementById("patientSubGreeting");
+  if (subEl) subEl.textContent = "Your healthcare, appointments and records in one secure place.";
 
   // Fetch patient appointments
   const res = await apiRequest(`/api/appointments?patient_id=${currentUser.id}`);
+  let upcoming = [];
+  let completed = [];
+  let cancelled = [];
+
   if (res.ok && Array.isArray(res.data)) {
     const appts = res.data;
-    const upcoming = appts.filter(a => (a.status === "Scheduled" || a.status === "Rescheduled") && a.appointment_date >= todayStr());
-    const completed = appts.filter(a => a.status === "Completed");
-    const cancelled = appts.filter(a => a.status === "Cancelled");
-
-    document.getElementById("pMetricUpcoming").textContent = upcoming.length;
-    document.getElementById("pMetricCompleted").textContent = completed.length;
-    document.getElementById("pMetricCancelled").textContent = cancelled.length;
-
-    // Fetch prescriptions count
-    const rxRes = await apiRequest("/api/patients/me/prescriptions");
-    if (rxRes.ok && Array.isArray(rxRes.data)) {
-      document.getElementById("pMetricPrescriptions").textContent = rxRes.data.length;
-    }
-
-    // Render Next Visit Hero Card
-    renderNextVisitCard(upcoming[0]);
-
-    // Render Upcoming list on dashboard
-    renderDashboardUpcoming(upcoming);
-
-    // Render Doctors on dashboard
-    renderDashboardDoctors();
+    upcoming = appts.filter(a => (a.status === "Scheduled" || a.status === "Rescheduled") && a.appointment_date >= todayStr());
+    completed = appts.filter(a => a.status === "Completed");
+    cancelled = appts.filter(a => a.status === "Cancelled");
   }
+
+  // Fetch prescriptions
+  let rxData = [];
+  const rxRes = await apiRequest("/api/patients/me/prescriptions");
+  if (rxRes.ok && Array.isArray(rxRes.data)) {
+    rxData = rxRes.data;
+  }
+
+  // Fetch records
+  let recData = [];
+  const recRes = await apiRequest("/api/patients/me/records");
+  if (recRes.ok && Array.isArray(recRes.data)) {
+    recData = recRes.data;
+  }
+
+  // Update 4 Metrics with dynamic pluralization
+  const upCount = upcoming.length;
+  const compCount = completed.length;
+  const rxCount = rxData.length;
+  const recCount = recData.length;
+
+  const upEl = document.getElementById("pMetricUpcoming");
+  const upLbl = document.getElementById("pMetricUpcomingLabel");
+  if (upEl) upEl.textContent = upCount;
+  if (upLbl) upLbl.textContent = pluralize(upCount, "Upcoming visit", "Upcoming visits");
+
+  const compEl = document.getElementById("pMetricCompleted");
+  const compLbl = document.getElementById("pMetricCompletedLabel");
+  if (compEl) compEl.textContent = compCount;
+  if (compLbl) compLbl.textContent = pluralize(compCount, "Completed consultation", "Completed consultations");
+
+  const rxEl = document.getElementById("pMetricPrescriptions");
+  const rxLbl = document.getElementById("pMetricPrescriptionsLabel");
+  if (rxEl) rxEl.textContent = rxCount;
+  if (rxLbl) rxLbl.textContent = pluralize(rxCount, "Active prescription", "Active prescriptions");
+
+  const recEl = document.getElementById("pMetricRecords");
+  const recLbl = document.getElementById("pMetricRecordsLabel");
+  if (recEl) recEl.textContent = recCount;
+  if (recLbl) recLbl.textContent = pluralize(recCount, "Clinical record", "Clinical records");
+
+  // Render Next Visit Hero Card
+  renderNextVisitCard(upcoming[0]);
+
+  // Render Split Section: Recent Care Activity & Available Doctors
+  renderDashboardRecentCare(completed, rxData);
+  renderDashboardDoctors();
 }
 
 function renderNextVisitCard(nextAppt) {
   const body = document.getElementById("nextVisitBody");
   const statusBadge = document.getElementById("nextVisitStatus");
+  if (!body) return;
 
   if (!nextAppt) {
-    statusBadge.style.display = "none";
+    if (statusBadge) statusBadge.style.display = "none";
     body.innerHTML = `
-      <div class="no-visit-placeholder">
-        <p>You have no upcoming consultations scheduled.</p>
-        <button class="btn btn-primary btn-outline-sm mt-2" onclick="showPatientTab('book')">
-          <i class="fa-solid fa-calendar-plus"></i> Book Consultation Now
+      <div class="next-consultation-empty">
+        <div class="empty-icon-wrap">
+          <i class="fa-regular fa-calendar-check"></i>
+        </div>
+        <div class="empty-text-wrap">
+          <h4>No upcoming consultation</h4>
+          <p>Book your next visit with a certified healthcare specialist.</p>
+        </div>
+        <button type="button" class="btn btn-primary" onclick="showPatientTab('book')">
+          <i class="fa-solid fa-plus"></i> Book Consultation
         </button>
       </div>
     `;
     return;
   }
 
-  statusBadge.style.display = "inline-flex";
-  statusBadge.className = `status-badge ${nextAppt.status.toLowerCase()}`;
-  statusBadge.textContent = nextAppt.status;
+  if (statusBadge) {
+    statusBadge.style.display = "inline-flex";
+    statusBadge.className = `status-badge ${nextAppt.status.toLowerCase()}`;
+    statusBadge.innerHTML = `<span class="status-dot-sm"></span> ${nextAppt.status}`;
+  }
 
   body.innerHTML = `
-    <div class="appt-main">
-      <div class="appt-date-block">
-        <div class="month">${formatMonth(nextAppt.appointment_date)}</div>
-        <div class="day">${formatDay(nextAppt.appointment_date)}</div>
-        <div class="slot">${nextAppt.time_slot}</div>
+    <div class="next-consultation-populated">
+      <div class="nc-main-info">
+        <div class="nc-avatar">${getDoctorInitial(nextAppt.doctor_name)}</div>
+        <div class="nc-details">
+          <div class="nc-doc-row">
+            <strong>${escapeHtml(nextAppt.doctor_name)}</strong>
+          </div>
+          <div class="nc-specialty"><i class="fa-solid fa-stethoscope"></i> ${escapeHtml(nextAppt.doctor_specialization || "Specialist")}</div>
+          <div class="nc-schedule-meta">
+            <span><i class="fa-regular fa-calendar"></i> ${formatFullDate(nextAppt.appointment_date)}</span>
+            <span><i class="fa-regular fa-clock"></i> ${escapeHtml(nextAppt.time_slot)}</span>
+          </div>
+          ${nextAppt.notes ? `<div class="nc-schedule-meta" style="margin-top:2px;"><span><i class="fa-regular fa-comment-dots"></i> ${escapeHtml(nextAppt.notes)}</span></div>` : ""}
+        </div>
       </div>
-      <div class="appt-info">
-        <strong>${escapeHtml(nextAppt.doctor_name)}</strong>
-        <p><i class="fa-solid fa-stethoscope"></i> ${escapeHtml(nextAppt.doctor_specialization)} &bull; ${escapeHtml(nextAppt.doctor_contact)}</p>
-        <p><i class="fa-regular fa-comment-dots"></i> Reason: ${escapeHtml(nextAppt.notes || "General Consultation")}</p>
+      <div class="nc-actions">
+        <button type="button" class="btn btn-outline-sm" onclick="openRescheduleModal(${nextAppt.id}, ${nextAppt.doctor_id})">
+          <i class="fa-regular fa-calendar"></i> Reschedule
+        </button>
+        <button type="button" class="btn btn-outline-sm text-danger" onclick="openCancelModal(${nextAppt.id})">
+          <i class="fa-solid fa-ban"></i> Cancel
+        </button>
       </div>
-    </div>
-    <div class="appt-actions mt-3">
-      <button class="btn btn-outline-sm" onclick="openRescheduleModal(${nextAppt.id}, ${nextAppt.doctor_id})">
-        <i class="fa-regular fa-calendar"></i> Reschedule
-      </button>
-      <button class="btn btn-outline-sm text-danger" onclick="openCancelModal(${nextAppt.id})">
-        <i class="fa-solid fa-ban"></i> Cancel
-      </button>
     </div>
   `;
 }
 
-function renderDashboardUpcoming(appts) {
-  const container = document.getElementById("patientDashboardUpcomingList");
-  if (!appts || appts.length === 0) {
-    container.innerHTML = `<div class="empty-state">No upcoming consultations.</div>`;
+function renderDashboardRecentCare(completedAppts, rxList) {
+  const container = document.getElementById("patientDashboardRecentCare");
+  if (!container) return;
+
+  const items = [];
+  (completedAppts || []).forEach(a => {
+    items.push({
+      type: "consultation",
+      date: a.appointment_date,
+      title: a.doctor_name,
+      subtitle: `${a.doctor_specialization || "Consultation"} (${a.time_slot})`,
+      status: "Completed"
+    });
+  });
+
+  (rxList || []).forEach(r => {
+    items.push({
+      type: "prescription",
+      date: r.date_issued || r.created_at || todayStr(),
+      title: r.medication_name,
+      subtitle: `${r.dosage || ""} &bull; Prescribed by Dr. ${r.doctor_name || "Specialist"}`,
+      status: "Verified"
+    });
+  });
+
+  // Sort descending by date
+  items.sort((a, b) => (b.date > a.date ? 1 : b.date < a.date ? -1 : 0));
+
+  if (items.length === 0) {
+    container.innerHTML = `
+      <div class="recent-care-empty">
+        <i class="fa-solid fa-notes-medical"></i>
+        <p>No recent care history recorded yet.</p>
+        <button type="button" class="btn-secondary-sm" onclick="showPatientTab('book')">
+          <i class="fa-solid fa-plus"></i> Book Consultation
+        </button>
+      </div>
+    `;
     return;
   }
-  container.innerHTML = appts.slice(0, 3).map(a => `
-    <div class="appointment-card mb-2">
-      <div class="appt-main">
-        <div class="appt-date-block">
-          <div class="month">${formatMonth(a.appointment_date)}</div>
-          <div class="day">${formatDay(a.appointment_date)}</div>
-          <div class="slot">${a.time_slot}</div>
+
+  container.innerHTML = `
+    <div class="recent-care-list">
+      ${items.slice(0, 3).map(item => `
+        <div class="recent-care-item">
+          <div class="rci-main">
+            <div class="rci-icon">
+              <i class="fa-solid ${item.type === 'consultation' ? 'fa-user-doctor' : 'fa-prescription-bottle-medical'}"></i>
+            </div>
+            <div class="rci-text">
+              <strong>${escapeHtml(item.title)}</strong>
+              <span>${item.subtitle} &bull; ${escapeHtml(item.date)}</span>
+            </div>
+          </div>
+          <span class="status-badge ${item.status === 'Completed' ? 'completed' : 'scheduled'}">${item.status}</span>
         </div>
-        <div class="appt-info">
-          <strong>${escapeHtml(a.doctor_name)}</strong>
-          <p>${escapeHtml(a.doctor_specialization)}</p>
-        </div>
-      </div>
-      <div class="appt-actions">
-        <span class="status-badge ${a.status.toLowerCase()}">${a.status}</span>
-      </div>
+      `).join("")}
     </div>
-  `).join("");
+  `;
 }
 
 function renderDashboardDoctors() {
   const container = document.getElementById("patientDashboardDoctorList");
+  if (!container) return;
   if (!globalDoctors || globalDoctors.length === 0) {
-    container.innerHTML = `<div class="empty-state">Loading doctors...</div>`;
+    container.innerHTML = `<div class="empty-state">Loading medical staff...</div>`;
     return;
   }
-  container.innerHTML = globalDoctors.slice(0, 3).map(d => `
-    <div class="doctor-select-card mb-2" onclick="selectDoctorForBooking(${d.id})">
-      <div class="doc-card-head">
-        <div class="doc-avatar-lg">${d.name.charAt(4) || "D"}</div>
-        <div>
-          <strong>${escapeHtml(d.name)}</strong>
-          <div class="doc-qual-badge">${escapeHtml(d.specialization)} &bull; ${d.experience} Yrs Exp</div>
+  container.innerHTML = `
+    <div class="doctor-compact-list">
+      ${globalDoctors.slice(0, 3).map(d => `
+        <div class="doctor-compact-card">
+          <div class="dcc-avatar">${getDoctorInitial(d.name)}</div>
+          <div class="dcc-info">
+            <div class="dcc-header">
+              <strong>${escapeHtml(d.name)}</strong>
+              <span class="dcc-status"><span class="status-dot-sm"></span> Available</span>
+            </div>
+            <div class="dcc-spec">${escapeHtml(d.specialization)} &bull; ${d.experience} yrs exp</div>
+          </div>
+          <div class="dcc-actions">
+            <button type="button" class="btn-secondary-sm" onclick="viewDoctorProfileModal(${d.id})">View Profile</button>
+            <button type="button" class="btn-primary-sm" onclick="selectDoctorForBooking(${d.id}); showPatientTab('book');">
+              <i class="fa-solid fa-plus"></i> Book
+            </button>
+          </div>
+        </div>
+      `).join("")}
+    </div>
+  `;
+}
+
+function viewDoctorProfileModal(doctorId) {
+  const doc = (globalDoctors || []).find(d => d.id === doctorId);
+  if (!doc) return;
+
+  const modalBody = document.getElementById("doctorProfileModalBody");
+  if (modalBody) {
+    modalBody.innerHTML = `
+      <div class="doc-modal-head">
+        <div class="doc-modal-avatar">${getDoctorInitial(doc.name)}</div>
+        <div class="doc-modal-details">
+          <h3>${escapeHtml(doc.name)}</h3>
+          <span class="doc-modal-badge">${escapeHtml(doc.specialization)}</span>
         </div>
       </div>
-    </div>
-  `).join("");
+      <div class="doc-modal-grid">
+        <div class="doc-modal-item">
+          <label>Qualifications</label>
+          <span>${escapeHtml(doc.qualifications || "MD, MBBS")}</span>
+        </div>
+        <div class="doc-modal-item">
+          <label>Experience</label>
+          <span>${doc.experience} Years</span>
+        </div>
+        <div class="doc-modal-item">
+          <label>Clinical Status</label>
+          <span class="text-success"><span class="status-dot-sm"></span> Accepting Patients</span>
+        </div>
+        <div class="doc-modal-item">
+          <label>Consultation Fee</label>
+          <span>$${doc.consultation_fee || 50}</span>
+        </div>
+      </div>
+      <div class="doc-modal-bio">
+        <p><strong>Clinical Focus & Bio:</strong></p>
+        <p>${escapeHtml(doc.bio || "Dedicated healthcare practitioner specializing in comprehensive diagnostic assessments and evidence-based clinical management.")}</p>
+      </div>
+    `;
+  }
+
+  const bookBtn = document.getElementById("btnBookFromDocModal");
+  if (bookBtn) {
+    bookBtn.onclick = () => {
+      closeModal("doctorProfileModal");
+      selectDoctorForBooking(doc.id);
+      showPatientTab("book");
+    };
+  }
+
+  openModal("doctorProfileModal");
 }
 
 // -----------------------------------------------------------------------------

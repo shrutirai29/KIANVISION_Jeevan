@@ -31,8 +31,8 @@
       </div>
     </div>
 
-    <!-- Center Role Switcher (Active portal context) -->
-    <div class="role-selector-pill">
+    <!-- Center Role Switcher (Hidden when inside authenticated patient portal) -->
+    <div class="role-selector-pill" id="portalRoleSelector" style="display:none;">
       <button class="role-btn active" id="btnRolePatient" onclick="switchPortal('patient')">
         <i class="fa-solid fa-hospital-user"></i> <span>Patient Portal</span>
       </button>
@@ -44,7 +44,7 @@
       </button>
     </div>
 
-    <!-- Header Right Actions: Notifications Bell & User Profile -->
+    <!-- Header Right Actions: Notifications Bell & User Profile Dropdown -->
     <div class="header-right">
       <!-- Notification Dropdown Bell -->
       <div class="notification-wrapper">
@@ -63,16 +63,35 @@
         </div>
       </div>
 
-      <!-- User Context Badge / Auth Action -->
-      <div class="user-profile-badge" id="userProfileBadge">
-        <div class="avatar-circle" id="userAvatar">U</div>
-        <div class="user-details-text">
-          <span class="user-name" id="userDisplayName">Sign In</span>
-          <span class="user-role-label" id="userRoleLabel">Guest</span>
+      <!-- Compact User Profile Trigger & Dropdown -->
+      <div class="user-profile-wrapper" id="userProfileWrapper">
+        <div class="user-profile-trigger" id="userProfileTrigger" onclick="toggleProfileDropdown()" title="Patient Account Menu">
+          <div class="avatar-circle" id="userAvatar">P</div>
+          <div class="user-details-text">
+            <span class="user-name" id="userDisplayName">Sign In</span>
+            <span class="user-role-label" id="userRoleLabel">Patient <i class="fa-solid fa-chevron-down role-caret"></i></span>
+          </div>
         </div>
-        <button class="btn-logout" id="btnLogout" onclick="handleLogout()" title="Sign Out" style="display:none;">
-          <i class="fa-solid fa-arrow-right-from-bracket"></i>
-        </button>
+        <div class="user-profile-dropdown" id="userProfileDropdown">
+          <div class="profile-dropdown-header">
+            <strong id="dropdownUserName">Patient Account</strong>
+            <span id="dropdownUserEmail" class="dropdown-email">Signed in</span>
+          </div>
+          <div class="profile-dropdown-divider"></div>
+          <a href="#patient-profile" class="profile-dropdown-item" onclick="showPatientTab('profile'); closeProfileDropdown();">
+            <i class="fa-regular fa-user"></i> My Profile
+          </a>
+          <a href="#patient-appointments" class="profile-dropdown-item" onclick="showPatientTab('appointments'); closeProfileDropdown();">
+            <i class="fa-regular fa-calendar-check"></i> My Appointments
+          </a>
+          <a href="#patient-prescriptions" class="profile-dropdown-item" onclick="showPatientTab('prescriptions'); closeProfileDropdown();">
+            <i class="fa-solid fa-prescription-bottle-medical"></i> Prescriptions
+          </a>
+          <div class="profile-dropdown-divider"></div>
+          <button type="button" class="profile-dropdown-item text-danger" onclick="handleLogout(); closeProfileDropdown();">
+            <i class="fa-solid fa-arrow-right-from-bracket"></i> Sign Out
+          </button>
+        </div>
       </div>
     </div>
   </header>
@@ -82,29 +101,33 @@
     
     <!-- Sidebar Navigation -->
     <aside class="app-sidebar" id="appSidebar">
-      <!-- Patient Nav Menu -->
+      <!-- Patient Nav Menu (Grouped into logical sections) -->
       <nav class="sidebar-menu" id="navMenuPatient">
-        <div class="menu-label">PATIENT NAVIGATION</div>
+        <div class="menu-label">MAIN</div>
         <a href="#patient-dashboard" class="nav-item active" onclick="showPatientTab('dashboard')">
-          <i class="fa-solid fa-chart-pie"></i> Dashboard
+          <i class="fa-solid fa-chart-pie"></i> <span>Dashboard</span>
         </a>
         <a href="#patient-book" class="nav-item" onclick="showPatientTab('book')">
-          <i class="fa-solid fa-calendar-plus"></i> Book Appointment
+          <i class="fa-solid fa-calendar-plus"></i> <span>Book Consultation</span>
         </a>
         <a href="#patient-doctors" class="nav-item" onclick="showPatientTab('doctors')">
-          <i class="fa-solid fa-user-doctor"></i> Find Doctors
+          <i class="fa-solid fa-user-doctor"></i> <span>Find Doctors</span>
         </a>
+
+        <div class="menu-label">MY CARE</div>
         <a href="#patient-appointments" class="nav-item" onclick="showPatientTab('appointments')">
-          <i class="fa-solid fa-calendar-check"></i> My Appointments
+          <i class="fa-solid fa-calendar-check"></i> <span>My Appointments</span>
         </a>
         <a href="#patient-prescriptions" class="nav-item" onclick="showPatientTab('prescriptions')">
-          <i class="fa-solid fa-prescription-bottle-medical"></i> Prescriptions
+          <i class="fa-solid fa-prescription-bottle-medical"></i> <span>Prescriptions</span>
         </a>
         <a href="#patient-history" class="nav-item" onclick="showPatientTab('history')">
-          <i class="fa-solid fa-clock-rotate-left"></i> Medical History
+          <i class="fa-solid fa-clock-rotate-left"></i> <span>Medical History</span>
         </a>
+
+        <div class="menu-label">ACCOUNT</div>
         <a href="#patient-profile" class="nav-item" onclick="showPatientTab('profile')">
-          <i class="fa-solid fa-circle-user"></i> My Profile
+          <i class="fa-solid fa-circle-user"></i> <span>My Profile</span>
         </a>
       </nav>
 
@@ -112,22 +135,22 @@
       <nav class="sidebar-menu" id="navMenuDoctor" style="display:none;">
         <div class="menu-label">DOCTOR NAVIGATION</div>
         <a href="#doctor-dashboard" class="nav-item active" onclick="showDoctorTab('dashboard')">
-          <i class="fa-solid fa-chart-pie"></i> Dashboard
+          <i class="fa-solid fa-chart-pie"></i> <span>Dashboard</span>
         </a>
         <a href="#doctor-queue" class="nav-item" onclick="showDoctorTab('queue')">
-          <i class="fa-solid fa-list-check"></i> Today's Queue
+          <i class="fa-solid fa-list-check"></i> <span>Today's Queue</span>
         </a>
         <a href="#doctor-appointments" class="nav-item" onclick="showDoctorTab('appointments')">
-          <i class="fa-solid fa-calendar-days"></i> All Consultations
+          <i class="fa-solid fa-calendar-days"></i> <span>All Consultations</span>
         </a>
         <a href="#doctor-completed" class="nav-item" onclick="showDoctorTab('completed')">
-          <i class="fa-solid fa-clipboard-check"></i> Completed Visits
+          <i class="fa-solid fa-clipboard-check"></i> <span>Completed Visits</span>
         </a>
         <a href="#doctor-schedule" class="nav-item" onclick="showDoctorTab('schedule')">
-          <i class="fa-solid fa-clock"></i> My Schedule
+          <i class="fa-solid fa-clock"></i> <span>My Schedule</span>
         </a>
         <a href="#doctor-profile" class="nav-item" onclick="showDoctorTab('profile')">
-          <i class="fa-solid fa-id-card-clip"></i> Doctor Profile
+          <i class="fa-solid fa-id-card-clip"></i> <span>Doctor Profile</span>
         </a>
       </nav>
 
@@ -135,31 +158,34 @@
       <nav class="sidebar-menu" id="navMenuAdmin" style="display:none;">
         <div class="menu-label">ADMINISTRATION</div>
         <a href="#admin-overview" class="nav-item active" onclick="showAdminTab('overview')">
-          <i class="fa-solid fa-hospital"></i> Operations Overview
+          <i class="fa-solid fa-hospital"></i> <span>Operations Overview</span>
         </a>
         <a href="#admin-doctors" class="nav-item" onclick="showAdminTab('doctors')">
-          <i class="fa-solid fa-user-doctor"></i> Doctor Management
+          <i class="fa-solid fa-user-doctor"></i> <span>Doctor Management</span>
         </a>
         <a href="#admin-patients" class="nav-item" onclick="showAdminTab('patients')">
-          <i class="fa-solid fa-hospital-user"></i> Patient Directory
+          <i class="fa-solid fa-hospital-user"></i> <span>Patient Directory</span>
         </a>
         <a href="#admin-appointments" class="nav-item" onclick="showAdminTab('appointments')">
-          <i class="fa-solid fa-calendar-days"></i> All Appointments
+          <i class="fa-solid fa-calendar-days"></i> <span>All Appointments</span>
         </a>
         <a href="#admin-analytics" class="nav-item" onclick="showAdminTab('analytics')">
-          <i class="fa-solid fa-chart-line"></i> Operational Analytics
+          <i class="fa-solid fa-chart-line"></i> <span>Operational Analytics</span>
         </a>
         <a href="#admin-audit" class="nav-item" onclick="showAdminTab('audit')">
-          <i class="fa-solid fa-fingerprint"></i> Append-Only Audit Trail
+          <i class="fa-solid fa-fingerprint"></i> <span>Append-Only Audit Trail</span>
         </a>
       </nav>
 
-      <!-- Sidebar Footer Info -->
+      <!-- Sidebar Footer (Minimal & Professional) -->
       <div class="sidebar-footer">
-        <div class="system-status-pill">
-          <span class="status-dot"></span> System Operational
+        <div class="sidebar-footer-status">
+          <span class="status-dot"></span> System operational
         </div>
-        <div class="footer-meta">KIANVISION HEALTH v2.0 Enterprise</div>
+        <div class="sidebar-footer-brand">
+          <strong>KIANVISION HEALTH</strong>
+          <span>Care, Connected.</span>
+        </div>
       </div>
     </aside>
 
@@ -218,81 +244,83 @@
           
           <!-- Tab 1: Dashboard -->
           <div id="tabPatientDashboard" class="sub-tab-content active">
-            <!-- Greeting Banner -->
+            <!-- Compact Hero Banner -->
             <div class="welcome-banner">
               <div class="banner-text">
-                <h2 id="patientGreeting">Good morning, Patient</h2>
-                <p id="patientSubGreeting">Your healthcare, organized.</p>
+                <h2 id="patientGreeting">Welcome back, Alice 👋</h2>
+                <p>Your healthcare, appointments, and clinical records in one secure place.</p>
               </div>
               <div class="banner-cta">
-                <button class="btn btn-accent" onclick="showPatientTab('book')">
-                  <i class="fa-solid fa-calendar-plus"></i> Book Consultation
+                <button class="btn btn-hero" onclick="showPatientTab('book')">
+                  <i class="fa-solid fa-plus"></i> Book Consultation
                 </button>
               </div>
             </div>
 
-            <!-- Patient Metric Summary Cards -->
+            <!-- Patient Metric Summary Cards (Compact & Patient-Focused) -->
             <div class="metrics-grid">
-              <div class="metric-card">
-                <div class="metric-icon emerald"><i class="fa-solid fa-calendar-check"></i></div>
+              <div class="metric-card" onclick="showPatientTab('appointments')" style="cursor:pointer;" title="View Upcoming Appointments">
+                <div class="metric-icon"><i class="fa-solid fa-calendar-check"></i></div>
                 <div class="metric-info">
                   <h3 id="pMetricUpcoming">0</h3>
-                  <span>Upcoming Visits</span>
+                  <span id="pMetricUpcomingLabel">Upcoming visits</span>
                 </div>
               </div>
-              <div class="metric-card">
-                <div class="metric-icon green"><i class="fa-solid fa-circle-check"></i></div>
+              <div class="metric-card" onclick="showPatientTab('history')" style="cursor:pointer;" title="View Completed Consultations">
+                <div class="metric-icon"><i class="fa-solid fa-circle-check"></i></div>
                 <div class="metric-info">
                   <h3 id="pMetricCompleted">0</h3>
-                  <span>Completed Consultations</span>
+                  <span id="pMetricCompletedLabel">Completed consultations</span>
                 </div>
               </div>
-              <div class="metric-card">
-                <div class="metric-icon sage"><i class="fa-solid fa-prescription"></i></div>
+              <div class="metric-card" onclick="showPatientTab('prescriptions')" style="cursor:pointer;" title="View Active Prescriptions">
+                <div class="metric-icon"><i class="fa-solid fa-prescription"></i></div>
                 <div class="metric-info">
                   <h3 id="pMetricPrescriptions">0</h3>
-                  <span>Verified Prescriptions</span>
+                  <span id="pMetricPrescriptionsLabel">Active prescriptions</span>
                 </div>
               </div>
-              <div class="metric-card">
-                <div class="metric-icon red"><i class="fa-solid fa-calendar-xmark"></i></div>
+              <div class="metric-card" onclick="showPatientTab('history')" style="cursor:pointer;" title="View Clinical Records">
+                <div class="metric-icon"><i class="fa-solid fa-file-medical"></i></div>
                 <div class="metric-info">
-                  <h3 id="pMetricCancelled">0</h3>
-                  <span>Cancelled Appointments</span>
+                  <h3 id="pMetricRecords">0</h3>
+                  <span id="pMetricRecordsLabel">Clinical records</span>
                 </div>
               </div>
             </div>
 
-            <!-- Next Up Hero Card -->
-            <div class="next-visit-card" id="patientNextVisitCard">
-              <div class="next-visit-header">
-                <div class="badge-next"><i class="fa-regular fa-clock"></i> NEXT SCHEDULED CONSULTATION</div>
-                <span class="status-badge scheduled" id="nextVisitStatus">Scheduled</span>
+            <!-- Next Scheduled Consultation Card (Content-Driven & Compact) -->
+            <div class="next-consultation-card" id="patientNextVisitCard">
+              <div class="next-consultation-header">
+                <div class="next-consultation-tag"><i class="fa-regular fa-clock"></i> NEXT CONSULTATION</div>
+                <span class="status-badge scheduled" id="nextVisitStatus" style="display:none;">Scheduled</span>
               </div>
-              <div class="next-visit-body" id="nextVisitBody">
-                <div class="no-visit-placeholder">No upcoming consultations booked. Click "Book Consultation" to schedule one.</div>
+              <div class="next-consultation-body" id="nextVisitBody">
+                <!-- Rendered dynamically -->
               </div>
             </div>
 
-            <!-- Split Section: Recent Activity & Quick Doctor List -->
-            <div class="two-col-grid">
+            <!-- Split Section: Recent Care & Available Doctors -->
+            <div class="dashboard-split-grid">
+              <!-- Left Column: Recent Care Activity -->
               <div class="panel-card">
                 <div class="panel-header">
-                  <h3><i class="fa-solid fa-calendar-days"></i> Upcoming Appointments</h3>
-                  <button class="btn-text-sm" onclick="showPatientTab('appointments')">View All</button>
+                  <h3><i class="fa-solid fa-notes-medical"></i> Recent Care</h3>
+                  <button class="btn-text-sm" onclick="showPatientTab('history')">View All</button>
                 </div>
-                <div class="panel-body" id="patientDashboardUpcomingList">
-                  <div class="empty-state">Loading appointments...</div>
+                <div class="panel-body" id="patientDashboardRecentCare">
+                  <!-- Rendered dynamically -->
                 </div>
               </div>
 
+              <!-- Right Column: Available Doctors -->
               <div class="panel-card">
                 <div class="panel-header">
                   <h3><i class="fa-solid fa-user-doctor"></i> Available Doctors</h3>
-                  <button class="btn-text-sm" onclick="showPatientTab('doctors')">Browse All</button>
+                  <button class="btn-text-sm" onclick="showPatientTab('doctors')">View All</button>
                 </div>
                 <div class="panel-body" id="patientDashboardDoctorList">
-                  <div class="empty-state">Loading medical staff...</div>
+                  <!-- Rendered dynamically with compact horizontal cards -->
                 </div>
               </div>
             </div>
@@ -1221,6 +1249,25 @@
           <button type="submit" class="btn btn-primary"><i class="fa-solid fa-check"></i> Save Schedule</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Modal 8: View Doctor Clinical Profile & Credentials -->
+  <div class="modal-backdrop" id="doctorProfileModal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-user-doctor"></i> Doctor Clinical Profile</h3>
+        <button class="modal-close-btn" onclick="closeModal('doctorProfileModal')">&times;</button>
+      </div>
+      <div class="modal-body" id="doctorProfileModalBody">
+        <!-- Rendered dynamically -->
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('doctorProfileModal')">Close</button>
+        <button type="button" class="btn btn-primary" id="btnBookFromDocModal">
+          <i class="fa-solid fa-plus"></i> Book Consultation
+        </button>
+      </div>
     </div>
   </div>
 
