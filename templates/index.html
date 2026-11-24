@@ -161,9 +161,9 @@
         </a>
       </nav>
 
-      <!-- Admin Nav Menu -->
+      <!-- Admin Nav Menu (Grouped into Operations, Governance, Compliance) -->
       <nav class="sidebar-menu" id="navMenuAdmin" style="display:none;">
-        <div class="menu-label">ADMINISTRATION</div>
+        <div class="menu-label">OPERATIONS</div>
         <a href="#admin-overview" class="nav-item active" onclick="showAdminTab('overview')">
           <i class="fa-solid fa-hospital"></i> <span>Operations Overview</span>
         </a>
@@ -173,12 +173,16 @@
         <a href="#admin-patients" class="nav-item" onclick="showAdminTab('patients')">
           <i class="fa-solid fa-hospital-user"></i> <span>Patient Directory</span>
         </a>
+
+        <div class="menu-label">CLINICAL GOVERNANCE</div>
         <a href="#admin-appointments" class="nav-item" onclick="showAdminTab('appointments')">
           <i class="fa-solid fa-calendar-days"></i> <span>All Appointments</span>
         </a>
         <a href="#admin-analytics" class="nav-item" onclick="showAdminTab('analytics')">
           <i class="fa-solid fa-chart-line"></i> <span>Operational Analytics</span>
         </a>
+
+        <div class="menu-label">SECURITY & COMPLIANCE</div>
         <a href="#admin-audit" class="nav-item" onclick="showAdminTab('audit')">
           <i class="fa-solid fa-fingerprint"></i> <span>Append-Only Audit Trail</span>
         </a>
@@ -796,10 +800,23 @@
           
           <!-- Admin Tab 1: Overview -->
           <div id="tabAdminOverview" class="sub-tab-content active">
+            <!-- Admin Welcome Banner -->
+            <div class="welcome-banner">
+              <div class="banner-text">
+                <h2>Hospital Operations & Governance</h2>
+                <p>Real-time clinical metrics, appointment volume, and regulatory compliance.</p>
+              </div>
+              <div class="banner-cta">
+                <button type="button" class="btn btn-primary" onclick="openModal('addDoctorModal')">
+                  <i class="fa-solid fa-user-plus"></i> Add Physician
+                </button>
+              </div>
+            </div>
+
             <div class="section-title-wrap flex-between">
               <div>
-                <h2>Hospital Operations Dashboard</h2>
-                <p>Real-time metrics, appointment volume, and department staffing.</p>
+                <h3>System Overview & Workload</h3>
+                <p>Verified counts computed directly from the healthcare database.</p>
               </div>
               <div class="export-actions">
                 <a href="/api/admin/export/appointments" class="btn btn-outline-sm" download>
@@ -811,40 +828,40 @@
               </div>
             </div>
 
-            <!-- Admin Stat Cards -->
+            <!-- Admin Stat Cards (4 Metrics) -->
             <div class="metrics-grid">
               <div class="metric-card">
                 <div class="metric-icon emerald"><i class="fa-solid fa-hospital-user"></i></div>
                 <div class="metric-info">
-                  <h3 id="admStatPatients">-</h3>
-                  <span>Registered Patients</span>
+                  <h3 id="admStatPatients">0</h3>
+                  <span id="admStatPatientsLabel">Registered Patients</span>
                 </div>
               </div>
               <div class="metric-card">
                 <div class="metric-icon sage"><i class="fa-solid fa-user-doctor"></i></div>
                 <div class="metric-info">
-                  <h3 id="admStatDoctors">-</h3>
-                  <span>Active Doctors</span>
+                  <h3 id="admStatDoctors">0</h3>
+                  <span id="admStatDoctorsLabel">Active Doctors</span>
                 </div>
               </div>
               <div class="metric-card">
                 <div class="metric-icon purple"><i class="fa-solid fa-calendar-check"></i></div>
                 <div class="metric-info">
-                  <h3 id="admStatScheduled">-</h3>
-                  <span>Scheduled Visits</span>
+                  <h3 id="admStatScheduled">0</h3>
+                  <span id="admStatScheduledLabel">Scheduled Visits</span>
                 </div>
               </div>
               <div class="metric-card">
                 <div class="metric-icon green"><i class="fa-solid fa-circle-check"></i></div>
                 <div class="metric-info">
-                  <h3 id="admStatCompleted">-</h3>
-                  <span>Completed Consultations</span>
+                  <h3 id="admStatCompleted">0</h3>
+                  <span id="admStatCompletedLabel">Completed Consultations</span>
                 </div>
               </div>
             </div>
 
             <!-- Recent Hospital Activity & Workload Breakdown -->
-            <div class="two-col-grid mt-4">
+            <div class="dashboard-split-grid mt-4">
               <div class="panel-card">
                 <div class="panel-header">
                   <h3><i class="fa-solid fa-chart-pie"></i> Specialization Breakdown</h3>

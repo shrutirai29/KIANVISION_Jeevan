@@ -1955,10 +1955,30 @@ async function loadAdminOverview() {
   const res = await apiRequest("/api/admin/analytics");
   if (res.ok && res.data) {
     const s = res.data;
-    document.getElementById("admStatPatients").textContent = s.patients || 0;
-    document.getElementById("admStatDoctors").textContent = s.active_doctors || 0;
-    document.getElementById("admStatScheduled").textContent = s.scheduled || 0;
-    document.getElementById("admStatCompleted").textContent = s.completed || 0;
+    const patCount = s.patients || 0;
+    const docCount = s.active_doctors || 0;
+    const schedCount = s.scheduled || 0;
+    const compCount = s.completed || 0;
+
+    const pEl = document.getElementById("admStatPatients");
+    const pLbl = document.getElementById("admStatPatientsLabel");
+    if (pEl) pEl.textContent = patCount;
+    if (pLbl) pLbl.textContent = pluralize(patCount, "Registered patient", "Registered patients");
+
+    const dEl = document.getElementById("admStatDoctors");
+    const dLbl = document.getElementById("admStatDoctorsLabel");
+    if (dEl) dEl.textContent = docCount;
+    if (dLbl) dLbl.textContent = pluralize(docCount, "Active physician", "Active physicians");
+
+    const sEl = document.getElementById("admStatScheduled");
+    const sLbl = document.getElementById("admStatScheduledLabel");
+    if (sEl) sEl.textContent = schedCount;
+    if (sLbl) sLbl.textContent = pluralize(schedCount, "Scheduled visit", "Scheduled visits");
+
+    const cEl = document.getElementById("admStatCompleted");
+    const cLbl = document.getElementById("admStatCompletedLabel");
+    if (cEl) cEl.textContent = compCount;
+    if (cLbl) cLbl.textContent = pluralize(compCount, "Completed consultation", "Completed consultations");
 
     // Render Specialization Breakdown
     const specContainer = document.getElementById("adminSpecializationBreakdown");
