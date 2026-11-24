@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Healthcare Appointment & Management System</title>
+  <!-- Google Fonts & FontAwesome -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <!-- Top Navigation Header -->
+  <header class="app-header">
+    <div class="header-container">
+      <div class="brand">
+        <div class="brand-icon"><i class="fa-solid fa-heart-pulse"></i></div>
+        <div class="brand-text">
+          <h1>SmartHealth<span>Care</span></h1>
+          <p>Appointment & Clinical Management</p>
+        </div>
+      </div>
+      <nav class="role-nav">
+        <button class="nav-pill active" onclick="switchRole('patient')">
+          <i class="fa-solid fa-user-injured"></i> Patient Portal
+        </button>
+        <button class="nav-pill" onclick="switchRole('doctor')">
+          <i class="fa-solid fa-user-doctor"></i> Doctor Portal
+        </button>
+        <button class="nav-pill" onclick="switchRole('admin')">
+          <i class="fa-solid fa-shield-halved"></i> Admin Portal
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="main-content">
+    <!-- Stat Summary Bar -->
+    <section class="stats-bar" id="statsBar">
+      <div class="stat-card">
+        <div class="stat-icon blue"><i class="fa-solid fa-user-doctor"></i></div>
+        <div>
+          <h3 id="statDoctors">-</h3>
+          <p>Active Doctors</p>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon purple"><i class="fa-solid fa-hospital-user"></i></div>
+        <div>
+          <h3 id="statPatients">-</h3>
+          <p>Registered Patients</p>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon cyan"><i class="fa-solid fa-calendar-check"></i></div>
+        <div>
+          <h3 id="statScheduled">-</h3>
+          <p>Scheduled Visits</p>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon green"><i class="fa-solid fa-circle-check"></i></div>
+        <div>
+          <h3 id="statCompleted">-</h3>
+          <p>Completed Visits</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Global Alert / Toast Notification -->
+    <div id="toast" class="toast"></div>
+
+    <!-- ================================================================= -->
+    <!-- 1. PATIENT PORTAL -->
+    <!-- ================================================================= -->
+    <section id="role-patient" class="role-section active-section">
+      <!-- Patient Auth State: Logged Out -->
+      <div id="patientLoggedOutView" class="card login-card" style="display:none;">
+        <div class="card-header">
+          <h2><i class="fa-solid fa-right-to-bracket"></i> Patient Sign In / Registration</h2>
+        </div>
+        <div class="card-body">
+          <form onsubmit="handlePatientLogin(event)" class="login-form-flex">
+            <div class="form-group flex-1">
+              <label>Enter Patient ID or Registered Email:</label>
+              <input type="text" id="patientLoginInput" class="form-control" placeholder="e.g. 1 or alice.smith@example.com" required>
+            </div>
+            <button type="submit" class="btn btn-primary" style="margin-top:1.6rem;">
+              <i class="fa-solid fa-arrow-right-to-bracket"></i> Sign In
+            </button>
+            <button type="button" class="btn btn-outline" style="margin-top:1.6rem;" onclick="openModal('registerPatientModal')">
+              <i class="fa-solid fa-user-plus"></i> Register as New Patient
+            </button>
+          </form>
+          <div class="quick-pick mt-3">
+            <span class="slot-hint">Quick Select Demo Patient:</span>
+            <div id="patientQuickPickButtons" class="quick-pick-chips"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Patient Auth State: Logged In -->
+      <div id="patientLoggedInView">
+        <div class="patient-grid">
+          <!-- Patient Identity Card -->
+          <div class="card patient-auth-card">
+            <div class="card-header flex-between">
+              <h2><i class="fa-solid fa-id-card"></i> My Patient Profile</h2>
+              <div>
+                <button class="btn btn-outline-sm text-danger" onclick="patientLogout()">
+                  <i class="fa-solid fa-arrow-right-from-bracket"></i> Switch Account
+                </button>
+              </div>
+            </div>
+            <div class="card-body">
+              <div id="patientProfileInfo" class="profile-chips">
+                <!-- Rendered via JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Book Appointment Card -->
+          <div class="card book-card">
+            <div class="card-header">
+              <h2><i class="fa-solid fa-calendar-plus"></i> Book an Appointment</h2>
+            </div>
+            <div class="card-body">
+              <form id="bookAppointmentForm" onsubmit="handleBookAppointment(event)">
+                <div class="form-row">
+                  <div class="form-group flex-1">
+                    <label for="bookDoctorSelect">Choose Doctor:</label>
+                    <select id="bookDoctorSelect" class="form-control" required onchange="loadDoctorSlotsForBooking()">
+                      <!-- Populated via JS -->
+                    </select>
+                  </div>
+                  <div class="form-group flex-1">
+                    <label for="bookDate">Appointment Date:</label>
+                    <input type="date" id="bookDate" class="form-control" required onchange="loadDoctorSlotsForBooking()">
+                  </div>
+                </div>
+
+                <!-- Available Slot Pills -->
+                <div class="form-group">
+                  <label>Select Available Time Slot: <span class="slot-hint">(Prevents duplicate doctor & patient bookings)</span></label>
+                  <div id="slotPickerContainer" class="slot-picker">
+                    <div class="empty-hint">Select a doctor and date to view live available slots.</div>
+                  </div>
+                  <input type="hidden" id="selectedTimeSlot" required>
+                </div>
+
+                <div class="form-group">
+                  <label for="bookNotes">Reason for Visit / Symptoms (Optional):</label>
+                  <input type="text" id="bookNotes" class="form-control" placeholder="e.g. Mild fever, Annual heart checkup">
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block">
+                  <i class="fa-solid fa-check-circle"></i> Confirm & Book Appointment
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- Medical Specialists Directory & Search -->
+        <div class="card mt-4" id="doctorDirectoryCard">
+          <div class="card-header flex-between">
+            <h2><i class="fa-solid fa-user-doctor text-primary"></i> Medical Specialists Directory</h2>
+            <div class="search-box">
+              <i class="fa-solid fa-magnifying-glass"></i>
+              <input type="text" id="patientDoctorSearchInput" placeholder="Search by doctor name or medical specialization..." oninput="handleDoctorSearch(this.value)">
+            </div>
+          </div>
+          <div class="card-body">
+            <div id="doctorDirectoryGrid" class="doctor-directory">
+              <!-- Doctor Cards Rendered via JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Patient's Appointments -->
+        <div class="card mt-4">
+          <div class="card-header flex-between">
+            <h2><i class="fa-solid fa-list-check"></i> My Appointments</h2>
+            <div class="tab-filters">
+              <button class="filter-btn active" onclick="filterPatientAppointments('upcoming', this)">Upcoming</button>
+              <button class="filter-btn" onclick="filterPatientAppointments('previous', this)">History (Completed / Cancelled)</button>
+              <button class="filter-btn" onclick="filterPatientAppointments('all', this)">All</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Appt #</th>
+                    <th>Doctor</th>
+                    <th>Specialization</th>
+                    <th>Date</th>
+                    <th>Time Slot</th>
+                    <th>Status</th>
+                    <th>Symptoms / Clinical Notes</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="patientAppointmentsTableBody">
+                  <!-- Rows injected via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- 2. DOCTOR PORTAL -->
+    <!-- ================================================================= -->
+    <section id="role-doctor" class="role-section">
+      <!-- Doctor Logged Out View -->
+      <div id="doctorLoggedOutView" class="card login-card" style="display:none;">
+        <div class="card-header">
+          <h2><i class="fa-solid fa-user-doctor"></i> Doctor Sign In</h2>
+        </div>
+        <div class="card-body">
+          <form onsubmit="handleDoctorLogin(event)" class="login-form-flex">
+            <div class="form-group flex-1">
+              <label>Select Your Doctor Account or Enter ID/Name:</label>
+              <select id="doctorLoginDropdown" class="form-control">
+                <!-- Populated via JS -->
+              </select>
+            </div>
+            <button type="submit" class="btn btn-primary" style="margin-top:1.6rem;">
+              <i class="fa-solid fa-arrow-right-to-bracket"></i> Access Doctor Workspace
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Doctor Logged In View -->
+      <div id="doctorLoggedInView">
+        <div class="card">
+          <div class="card-header flex-between">
+            <h2><i class="fa-solid fa-user-md"></i> Doctor Consultation Workspace</h2>
+            <div>
+              <button class="btn btn-outline-sm text-danger" onclick="doctorLogout()">
+                <i class="fa-solid fa-arrow-right-from-bracket"></i> Switch Doctor
+              </button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div id="doctorProfileHeader" class="doctor-hero-card">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Doctor Appointments Queue -->
+        <div class="card mt-4">
+          <div class="card-header flex-between">
+            <h2><i class="fa-solid fa-calendar-days"></i> Patient Consultation Queue</h2>
+            <div class="tab-filters">
+              <button class="filter-btn active" onclick="filterDoctorAppointments('upcoming', this)">Upcoming</button>
+              <button class="filter-btn" onclick="filterDoctorAppointments('previous', this)">Completed & History</button>
+              <button class="filter-btn" onclick="filterDoctorAppointments('all', this)">All</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Appt #</th>
+                    <th>Patient Name</th>
+                    <th>Age / Gender</th>
+                    <th>Phone</th>
+                    <th>Date & Slot</th>
+                    <th>Status</th>
+                    <th>Symptoms / Notes</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="doctorAppointmentsTableBody">
+                  <!-- Rows injected via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- 3. ADMIN PORTAL -->
+    <!-- ================================================================= -->
+    <section id="role-admin" class="role-section">
+      <!-- Admin Logged Out View -->
+      <div id="adminLoggedOutView" class="card login-card" style="display:none;">
+        <div class="card-header">
+          <h2><i class="fa-solid fa-shield-halved"></i> Administrator Verification</h2>
+        </div>
+        <div class="card-body">
+          <form onsubmit="handleAdminLogin(event)" class="login-form-flex">
+            <div class="form-group flex-1">
+              <label>Enter Admin Passcode / Password:</label>
+              <input type="password" id="adminPasswordInput" class="form-control" placeholder="Default: admin123" required>
+            </div>
+            <button type="submit" class="btn btn-primary" style="margin-top:1.6rem;">
+              <i class="fa-solid fa-lock-open"></i> Unlock Admin Portal
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Admin Logged In View -->
+      <div id="adminLoggedInView">
+        <div class="card mb-3" style="background:#f0fdf4; border-color:#bbf7d0;">
+          <div class="card-body flex-between" style="padding:0.75rem 1.4rem;">
+            <div>
+              <span class="text-green"><i class="fa-solid fa-shield-check"></i> <strong>Authenticated as Hospital Administrator</strong></span>
+              <small class="text-muted" style="margin-left:0.5rem;">(Full hospital management permissions)</small>
+            </div>
+            <button class="btn btn-outline-sm text-danger" onclick="adminLogout()">
+              <i class="fa-solid fa-lock"></i> Lock Admin Console
+            </button>
+          </div>
+        </div>
+
+        <div class="admin-grid">
+          <!-- Add Doctor Form -->
+          <div class="card">
+            <div class="card-header">
+              <h2><i class="fa-solid fa-user-plus"></i> Add New Doctor</h2>
+            </div>
+            <div class="card-body">
+              <form id="adminAddDoctorForm" onsubmit="handleAdminAddDoctor(event)">
+                <div class="form-group">
+                  <label>Doctor Full Name:</label>
+                  <input type="text" id="admDocName" class="form-control" placeholder="e.g. Dr. Arthur Pendelton" required>
+                </div>
+                <div class="form-group">
+                  <label>Specialization:</label>
+                  <input type="text" id="admDocSpec" class="form-control" placeholder="e.g. Cardiology, Orthopedics" required>
+                </div>
+                <div class="form-row">
+                  <div class="form-group flex-1">
+                    <label>Experience (Years):</label>
+                    <input type="number" id="admDocExp" class="form-control" min="0" max="70" placeholder="e.g. 15" required>
+                  </div>
+                  <div class="form-group flex-1">
+                    <label>Contact Info:</label>
+                    <input type="text" id="admDocContact" class="form-control" placeholder="+1-555-0199" required>
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">
+                  <i class="fa-solid fa-plus-circle"></i> Save Doctor
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <!-- System Overview / Quick Actions -->
+          <div class="card">
+            <div class="card-header">
+              <h2><i class="fa-solid fa-sliders"></i> System Safeguards & Rules</h2>
+            </div>
+            <div class="card-body">
+              <div class="system-rules-box">
+                <div class="rule-item">
+                  <i class="fa-solid fa-circle-check text-green"></i>
+                  <div>
+                    <strong>Role-Based Access:</strong> Patients only access own visits; Doctors manage their assigned patients; Admins have master authority.
+                  </div>
+                </div>
+                <div class="rule-item">
+                  <i class="fa-solid fa-shield-virus text-cyan"></i>
+                  <div>
+                    <strong>Strict Double-Booking Lock:</strong> Prevents doctor and patient slot overlaps. Cancelled visits automatically release slots.
+                  </div>
+                </div>
+                <div class="rule-item">
+                  <i class="fa-solid fa-lock text-purple"></i>
+                  <div>
+                    <strong>Status Immutability:</strong> Completed appointments are locked from cancellation or rescheduling.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Master Appointments List -->
+        <div class="card mt-4">
+          <div class="card-header flex-between">
+            <h2><i class="fa-solid fa-hospital"></i> Master Appointments Management</h2>
+            <div class="tab-filters">
+              <button class="filter-btn active" onclick="filterAdminAppointments('all', this)">All</button>
+              <button class="filter-btn" onclick="filterAdminAppointments('Scheduled', this)">Scheduled</button>
+              <button class="filter-btn" onclick="filterAdminAppointments('Completed', this)">Completed</button>
+              <button class="filter-btn" onclick="filterAdminAppointments('Cancelled', this)">Cancelled</button>
+              <button class="filter-btn" onclick="filterAdminAppointments('Rescheduled', this)">Rescheduled</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Appt #</th>
+                    <th>Patient</th>
+                    <th>Doctor</th>
+                    <th>Date</th>
+                    <th>Time Slot</th>
+                    <th>Status</th>
+                    <th>Symptoms / Notes</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="adminAppointmentsTableBody">
+                  <!-- Rows injected via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Master Doctors & Patients Tables -->
+        <div class="admin-grid mt-4">
+          <div class="card">
+            <div class="card-header">
+              <h2><i class="fa-solid fa-user-doctor"></i> Registered Doctors</h2>
+            </div>
+            <div class="card-body">
+              <div class="table-responsive table-scroll">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Name</th>
+                      <th>Specialty</th>
+                      <th>Exp</th>
+                      <th>Contact</th>
+                    </tr>
+                  </thead>
+                  <tbody id="adminDoctorsTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2><i class="fa-solid fa-users"></i> Registered Patients</h2>
+            </div>
+            <div class="card-body">
+              <div class="table-responsive table-scroll">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Name</th>
+                      <th>Email</th>
+                      <th>Phone</th>
+                      <th>Age</th>
+                      <th>Gender</th>
+                    </tr>
+                  </thead>
+                  <tbody id="adminPatientsTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Full Audit Trail / History -->
+        <div class="card mt-4">
+          <div class="card-header">
+            <h2><i class="fa-solid fa-clock-rotate-left"></i> Comprehensive Appointment History & Audit Log</h2>
+          </div>
+          <div class="card-body">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Log #</th>
+                    <th>Appt #</th>
+                    <th>Patient</th>
+                    <th>Doctor</th>
+                    <th>From</th>
+                    <th>To Status</th>
+                    <th>Role / Actor</th>
+                    <th>Reason / Clinical Info</th>
+                    <th>Timestamp</th>
+                  </tr>
+                </thead>
+                <tbody id="adminAuditTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================================================================= -->
+  <!-- MODALS -->
+  <!-- ================================================================= -->
+
+  <!-- Register Patient Modal -->
+  <div id="registerPatientModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-user-plus"></i> Patient Registration</h3>
+        <span class="close-btn" onclick="closeModal('registerPatientModal')">&times;</span>
+      </div>
+      <form id="patientRegisterForm" onsubmit="handleRegisterPatient(event)">
+        <div class="modal-body">
+          <div class="form-group">
+            <label>Full Name:</label>
+            <input type="text" id="regName" class="form-control" placeholder="e.g. John Doe" required>
+          </div>
+          <div class="form-group">
+            <label>Email Address:</label>
+            <input type="email" id="regEmail" class="form-control" placeholder="e.g. john@example.com" required>
+          </div>
+          <div class="form-group">
+            <label>Phone Number (10 to 15 digits):</label>
+            <input type="tel" id="regPhone" class="form-control" placeholder="e.g. 9876543210" required>
+          </div>
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label>Age:</label>
+              <input type="number" id="regAge" class="form-control" min="1" max="120" placeholder="e.g. 32" required>
+            </div>
+            <div class="form-group flex-1">
+              <label>Gender:</label>
+              <select id="regGender" class="form-control" required>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeModal('registerPatientModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Complete Registration</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Reschedule Modal -->
+  <div id="rescheduleModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-calendar-days"></i> Reschedule Appointment</h3>
+        <span class="close-btn" onclick="closeModal('rescheduleModal')">&times;</span>
+      </div>
+      <form id="rescheduleForm" onsubmit="handleConfirmReschedule(event)">
+        <div class="modal-body">
+          <input type="hidden" id="rescheduleApptId">
+          <input type="hidden" id="rescheduleDocId">
+          <input type="hidden" id="rescheduleChangedBy">
+
+          <p id="rescheduleDetailsText" class="modal-highlight"></p>
+
+          <div class="form-group">
+            <label>New Appointment Date:</label>
+            <input type="date" id="rescheduleDate" class="form-control" required onchange="loadDoctorSlotsForReschedule()">
+          </div>
+
+          <div class="form-group">
+            <label>Choose New Time Slot: <span class="slot-hint">(Only open slots shown)</span></label>
+            <div id="rescheduleSlotPicker" class="slot-picker"></div>
+            <input type="hidden" id="rescheduleSelectedSlot" required>
+          </div>
+
+          <div class="form-group">
+            <label>Reason for Rescheduling:</label>
+            <input type="text" id="rescheduleReason" class="form-control" placeholder="e.g. Schedule clash, Work emergency" required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeModal('rescheduleModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save New Schedule</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Complete Appointment Modal (Clinical Notes: Diagnosis, Rx, Advice) -->
+  <div id="completeModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-stethoscope"></i> Complete Clinical Consultation</h3>
+        <span class="close-btn" onclick="closeModal('completeModal')">&times;</span>
+      </div>
+      <form id="completeForm" onsubmit="handleConfirmComplete(event)">
+        <div class="modal-body">
+          <input type="hidden" id="completeApptId">
+          <p id="completeDetailsText" class="modal-highlight"></p>
+          <div class="form-group">
+            <label>Diagnosis / Clinical Findings: <span class="text-danger">*</span></label>
+            <input type="text" id="completeDiagnosis" class="form-control" placeholder="e.g. Acute Pharyngitis, Stage 1 Hypertension" required>
+          </div>
+          <div class="form-group">
+            <label>Prescription (Medications & Dosage):</label>
+            <textarea id="completePrescription" class="form-control" rows="3" placeholder="e.g. Amoxicillin 500mg TDS x 5 days&#10;Paracetamol 650mg SOS"></textarea>
+          </div>
+          <div class="form-group">
+            <label>Clinical Recommendations / Advice:</label>
+            <textarea id="completeRecommendations" class="form-control" rows="2" placeholder="e.g. Warm water gargles, light diet, review in 7 days"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeModal('completeModal')">Cancel</button>
+          <button type="submit" class="btn btn-success">Save Consultation & Complete</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Cancel Confirmation Modal -->
+  <div id="cancelModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-triangle-exclamation text-danger"></i> Cancel Appointment</h3>
+        <span class="close-btn" onclick="closeModal('cancelModal')">&times;</span>
+      </div>
+      <form id="cancelForm" onsubmit="handleConfirmCancel(event)">
+        <div class="modal-body">
+          <input type="hidden" id="cancelApptId">
+          <input type="hidden" id="cancelByRole">
+          <p id="cancelDetailsText" class="modal-highlight"></p>
+          <div class="form-group">
+            <label>Cancellation Reason:</label>
+            <input type="text" id="cancelReason" class="form-control" placeholder="e.g. Schedule clash, Feeling better" required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeModal('cancelModal')">Keep Appointment</button>
+          <button type="submit" class="btn btn-danger">Confirm Cancellation</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- View Clinical Notes Modal (for Patient & Doctor History) -->
+  <div id="clinicalDetailsModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-file-medical"></i> Clinical Consultation Details</h3>
+        <span class="close-btn" onclick="closeModal('clinicalDetailsModal')">&times;</span>
+      </div>
+      <div class="modal-body">
+        <div id="clinicalDetailsBody"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" onclick="closeModal('clinicalDetailsModal')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Doctor Profile Modal -->
+  <div id="doctorProfileModal" class="modal">
+    <div class="modal-content" style="max-width: 560px;">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-user-doctor text-primary"></i> Doctor Profile & Credentials</h3>
+        <span class="close-btn" onclick="closeModal('doctorProfileModal')">&times;</span>
+      </div>
+      <div class="modal-body">
+        <div class="doc-modal-head">
+          <div class="doc-modal-avatar"><i class="fa-solid fa-user-doctor"></i></div>
+          <div>
+            <h3 id="docProfileName" style="margin: 0; color: var(--text-dark);">Doctor Name</h3>
+            <span class="badge badge-scheduled" id="docProfileSpecialty" style="margin-top: 4px;">Specialization</span>
+          </div>
+        </div>
+        <div class="doc-modal-details mt-3">
+          <p><i class="fa-solid fa-award text-primary"></i> <strong>Clinical Experience:</strong> <span id="docProfileExp">10 Years</span></p>
+          <p><i class="fa-solid fa-phone text-primary"></i> <strong>Direct Contact:</strong> <span id="docProfileContact">+1-555-0100</span></p>
+          <p><i class="fa-solid fa-calendar-days text-primary"></i> <strong>Consultation Hours:</strong> Monday – Friday, 09:00 AM – 05:00 PM</p>
+          <div class="alert alert-info mt-3" style="font-size: 0.9rem;">
+            <i class="fa-solid fa-circle-info"></i> Board-certified physician offering outpatient diagnostic evaluations, comprehensive consultations, and individualized care management.
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('doctorProfileModal')">Close</button>
+        <button type="button" class="btn btn-primary" id="docProfileBookBtn" onclick="bookFromDoctorProfile()">
+          <i class="fa-solid fa-calendar-check"></i> Book Appointment
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
