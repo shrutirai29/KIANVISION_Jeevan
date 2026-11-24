@@ -74,19 +74,22 @@
         </div>
         <div class="user-profile-dropdown" id="userProfileDropdown">
           <div class="profile-dropdown-header">
-            <strong id="dropdownUserName">Patient Account</strong>
+            <strong id="dropdownUserName">Account</strong>
             <span id="dropdownUserEmail" class="dropdown-email">Signed in</span>
           </div>
           <div class="profile-dropdown-divider"></div>
-          <a href="#patient-profile" class="profile-dropdown-item" onclick="showPatientTab('profile'); closeProfileDropdown();">
-            <i class="fa-regular fa-user"></i> My Profile
-          </a>
-          <a href="#patient-appointments" class="profile-dropdown-item" onclick="showPatientTab('appointments'); closeProfileDropdown();">
-            <i class="fa-regular fa-calendar-check"></i> My Appointments
-          </a>
-          <a href="#patient-prescriptions" class="profile-dropdown-item" onclick="showPatientTab('prescriptions'); closeProfileDropdown();">
-            <i class="fa-solid fa-prescription-bottle-medical"></i> Prescriptions
-          </a>
+          <div id="dropdownRoleItems">
+            <!-- Rendered dynamically by updateAuthUI() based on current role -->
+            <a href="#patient-profile" class="profile-dropdown-item" onclick="showPatientTab('profile'); closeProfileDropdown();">
+              <i class="fa-regular fa-user"></i> My Profile
+            </a>
+            <a href="#patient-appointments" class="profile-dropdown-item" onclick="showPatientTab('appointments'); closeProfileDropdown();">
+              <i class="fa-regular fa-calendar-check"></i> My Appointments
+            </a>
+            <a href="#patient-prescriptions" class="profile-dropdown-item" onclick="showPatientTab('prescriptions'); closeProfileDropdown();">
+              <i class="fa-solid fa-prescription-bottle-medical"></i> Prescriptions
+            </a>
+          </div>
           <div class="profile-dropdown-divider"></div>
           <button type="button" class="profile-dropdown-item text-danger" onclick="handleLogout(); closeProfileDropdown();">
             <i class="fa-solid fa-arrow-right-from-bracket"></i> Sign Out
@@ -131,9 +134,9 @@
         </a>
       </nav>
 
-      <!-- Doctor Nav Menu -->
+      <!-- Doctor Nav Menu (Grouped into Clinical, Practice, Account) -->
       <nav class="sidebar-menu" id="navMenuDoctor" style="display:none;">
-        <div class="menu-label">DOCTOR NAVIGATION</div>
+        <div class="menu-label">CLINICAL</div>
         <a href="#doctor-dashboard" class="nav-item active" onclick="showDoctorTab('dashboard')">
           <i class="fa-solid fa-chart-pie"></i> <span>Dashboard</span>
         </a>
@@ -141,16 +144,20 @@
           <i class="fa-solid fa-list-check"></i> <span>Today's Queue</span>
         </a>
         <a href="#doctor-appointments" class="nav-item" onclick="showDoctorTab('appointments')">
-          <i class="fa-solid fa-calendar-days"></i> <span>All Consultations</span>
+          <i class="fa-solid fa-calendar-days"></i> <span>Appointments</span>
         </a>
+
+        <div class="menu-label">PRACTICE</div>
         <a href="#doctor-completed" class="nav-item" onclick="showDoctorTab('completed')">
           <i class="fa-solid fa-clipboard-check"></i> <span>Completed Visits</span>
         </a>
         <a href="#doctor-schedule" class="nav-item" onclick="showDoctorTab('schedule')">
           <i class="fa-solid fa-clock"></i> <span>My Schedule</span>
         </a>
+
+        <div class="menu-label">ACCOUNT</div>
         <a href="#doctor-profile" class="nav-item" onclick="showDoctorTab('profile')">
-          <i class="fa-solid fa-id-card-clip"></i> <span>Doctor Profile</span>
+          <i class="fa-solid fa-id-card-clip"></i> <span>My Profile</span>
         </a>
       </nav>
 
@@ -551,58 +558,103 @@
           
           <!-- Doctor Tab 1: Dashboard -->
           <div id="tabDoctorDashboard" class="sub-tab-content active">
+            <!-- Doctor Clinically-Focused Welcome Banner -->
             <div class="welcome-banner">
               <div class="banner-text">
                 <h2 id="doctorGreeting">Good morning, Doctor</h2>
-                <p id="doctorSpecialtySubtitle">Today's Clinical Queue</p>
+                <p id="doctorSpecialtySubtitle">Review your clinical queue and continue patient care.</p>
               </div>
               <div class="banner-cta">
-                <button class="btn btn-primary" onclick="showDoctorTab('queue')">
+                <button type="button" class="btn btn-primary" onclick="showDoctorTab('queue')">
                   <i class="fa-solid fa-list-check"></i> View Today's Queue
                 </button>
               </div>
             </div>
 
-            <!-- Doctor Metrics -->
+            <!-- Doctor Clinical Workload Summary (4 Metrics) -->
             <div class="metrics-grid">
               <div class="metric-card">
                 <div class="metric-icon emerald"><i class="fa-solid fa-calendar-day"></i></div>
                 <div class="metric-info">
                   <h3 id="dMetricToday">0</h3>
-                  <span>Today's Consultations</span>
+                  <span id="dMetricTodayLabel">Today's Visits</span>
                 </div>
               </div>
               <div class="metric-card">
-                <div class="metric-icon sage"><i class="fa-solid fa-clock"></i></div>
+                <div class="metric-icon amber"><i class="fa-solid fa-user-clock"></i></div>
                 <div class="metric-info">
-                  <h3 id="dMetricUpcoming">0</h3>
-                  <span>Upcoming Queue</span>
+                  <h3 id="dMetricWaiting">0</h3>
+                  <span id="dMetricWaitingLabel">Waiting in Queue</span>
                 </div>
               </div>
               <div class="metric-card">
                 <div class="metric-icon green"><i class="fa-solid fa-clipboard-check"></i></div>
                 <div class="metric-info">
                   <h3 id="dMetricCompleted">0</h3>
-                  <span>Completed Consultations</span>
+                  <span id="dMetricCompletedLabel">Completed Today</span>
                 </div>
               </div>
               <div class="metric-card">
-                <div class="metric-icon red"><i class="fa-solid fa-ban"></i></div>
+                <div class="metric-icon sage"><i class="fa-solid fa-hourglass-half"></i></div>
                 <div class="metric-info">
-                  <h3 id="dMetricCancelled">0</h3>
-                  <span>Cancelled Visits</span>
+                  <h3 id="dMetricRemaining">0</h3>
+                  <span id="dMetricRemainingLabel">Remaining Today</span>
                 </div>
               </div>
             </div>
 
-            <!-- Today's Queue Panel -->
-            <div class="panel-card mt-4">
+            <!-- Next Patient Highlight Hero Card -->
+            <div class="next-consultation-card mb-4" id="doctorNextPatientCard">
+              <div class="next-consultation-header">
+                <div class="next-consultation-tag">
+                  <i class="fa-solid fa-bell"></i> NEXT PATIENT IN QUEUE
+                </div>
+                <span class="status-badge waiting" id="nextPatientBadge" style="display:none;"><span class="status-dot-sm"></span> Next Up</span>
+              </div>
+              <div class="next-consultation-body" id="nextPatientBody">
+                <!-- Rendered dynamically -->
+              </div>
+            </div>
+
+            <!-- Today's Clinical Queue Panel (Primary Component) -->
+            <div class="panel-card mb-4" id="doctorDashboardQueueCard">
               <div class="panel-header flex-between">
-                <h3><i class="fa-solid fa-stethoscope"></i> Active Consultation Queue</h3>
-                <span class="badge-pill" id="dQueueCountBadge">0 Waiting</span>
+                <div>
+                  <h3><i class="fa-solid fa-stethoscope"></i> Today's Clinical Queue</h3>
+                  <p class="panel-subtitle">Patients scheduled for consultation today</p>
+                </div>
+                <div class="panel-header-actions">
+                  <span class="badge-pill" id="dQueueCountBadge">0 Waiting</span>
+                  <button type="button" class="btn-text-sm" onclick="showDoctorTab('queue')">View Full Queue</button>
+                </div>
               </div>
               <div class="panel-body" id="doctorDashboardQueueList">
                 <div class="empty-state">No patients waiting in queue today.</div>
+              </div>
+            </div>
+
+            <!-- Split Section: Recent Completed Consultations & Schedule Overview -->
+            <div class="dashboard-split-grid">
+              <!-- Left: Recent Completed Consultations -->
+              <div class="panel-card">
+                <div class="panel-header flex-between">
+                  <h3><i class="fa-solid fa-clipboard-check"></i> Recent Consultations</h3>
+                  <button type="button" class="btn-text-sm" onclick="showDoctorTab('completed')">View All</button>
+                </div>
+                <div class="panel-body" id="doctorDashboardRecentCompleted">
+                  <!-- Rendered dynamically -->
+                </div>
+              </div>
+
+              <!-- Right: Schedule & Clinical Availability -->
+              <div class="panel-card">
+                <div class="panel-header flex-between">
+                  <h3><i class="fa-regular fa-clock"></i> Clinical Availability & Hours</h3>
+                  <button type="button" class="btn-text-sm" onclick="showDoctorTab('schedule')">Manage</button>
+                </div>
+                <div class="panel-body" id="doctorDashboardScheduleOverview">
+                  <!-- Rendered dynamically -->
+                </div>
               </div>
             </div>
           </div>
@@ -1085,39 +1137,44 @@
   <div class="modal-backdrop" id="consultationModal">
     <div class="modal-dialog modal-lg">
       <div class="modal-header">
-        <h3><i class="fa-solid fa-stethoscope"></i> Complete Patient Consultation</h3>
-        <button class="modal-close-btn" onclick="closeModal('consultationModal')">&times;</button>
+        <h3><i class="fa-solid fa-stethoscope"></i> Clinical Consultation Workspace</h3>
+        <button type="button" class="modal-close-btn" onclick="closeModal('consultationModal')">&times;</button>
       </div>
-      <form onsubmit="handleCompleteConsultation(event)">
+      <form onsubmit="handleCompleteConsultation(event)" id="consultationForm">
         <input type="hidden" id="consultApptId" value="">
         <div class="modal-body">
           <div class="consultation-patient-summary" id="consultPatientSummary">
-            <!-- Rendered dynamically -->
+            <!-- Rendered dynamically with Patient Info & Symptoms -->
           </div>
 
+          <div class="consultation-section-divider"></div>
+          <h4 class="clinical-section-title"><i class="fa-solid fa-notes-medical"></i> CLINICAL ASSESSMENT</h4>
+
           <div class="form-group">
-            <label>Clinical Diagnosis * <span class="required-hint">(Required to finalize visit)</span></label>
-            <input type="text" id="consultDiagnosis" class="form-control" placeholder="e.g. Acute Bronchitis, Mild Hypertension..." required>
+            <label>Diagnosis * <span class="required-hint">(Required to complete visit)</span></label>
+            <input type="text" id="consultDiagnosis" class="form-control" placeholder="e.g. Exercise-induced musculoskeletal strain, non-cardiac" required>
           </div>
 
           <div class="form-group">
             <label>Prescription & Dosage Details</label>
-            <textarea id="consultPrescription" class="form-control" rows="3" placeholder="e.g. Amoxicillin 500mg TDS for 5 days; Paracetamol 650mg PRN..."></textarea>
+            <textarea id="consultPrescription" class="form-control" rows="3" placeholder="e.g. Ibuprofen 400mg with meals TDS for 3 days; Topical menthol gel..."></textarea>
           </div>
 
           <div class="form-group">
-            <label>Clinical Recommendations & Patient Advice</label>
-            <textarea id="consultRecommendations" class="form-control" rows="2" placeholder="e.g. Bed rest, follow up in 7 days if symptoms persist..."></textarea>
+            <label>Recommendations & Patient Advice</label>
+            <textarea id="consultRecommendations" class="form-control" rows="2" placeholder="e.g. Rest from heavy upper-body workouts for 5 days; Gentle stretching..."></textarea>
           </div>
 
           <div class="alert-info-box">
-            <i class="fa-solid fa-circle-info"></i>
-            <span>Finalizing this consultation permanently locks this appointment record from cancellation or rescheduling.</span>
+            <i class="fa-solid fa-shield-halved"></i>
+            <span>Once completed, this consultation becomes part of the patient's clinical record and cannot be modified.</span>
           </div>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-outline" onclick="closeModal('consultationModal')">Cancel</button>
-          <button type="submit" class="btn btn-success"><i class="fa-solid fa-check-double"></i> Save Clinical Notes & Finalize</button>
+          <button type="submit" class="btn btn-primary" id="btnSubmitConsultation">
+            <i class="fa-solid fa-check"></i> Complete Consultation
+          </button>
         </div>
       </form>
     </div>

@@ -1165,6 +1165,249 @@ a {
   line-height: 1.5;
 }
 
+/* Doctor Clinical Queue Items */
+.doctor-queue-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 1.15rem 1.35rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  box-shadow: var(--shadow-card);
+  transition: var(--transition);
+  margin-bottom: 0.85rem;
+}
+
+.doctor-queue-item:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.doctor-queue-item.next-up {
+  border-left: 4px solid var(--warning);
+  background: #FCFAF6;
+}
+
+.dqi-main {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  flex: 1;
+}
+
+.dqi-time-block {
+  text-align: center;
+  background: var(--accent-soft);
+  border: 1px solid var(--border);
+  padding: 0.5rem 0.85rem;
+  border-radius: var(--radius-md);
+  min-width: 85px;
+}
+
+.dqi-time-block .dqi-slot {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--primary);
+  line-height: 1.1;
+}
+
+.dqi-time-block .dqi-date {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  margin-top: 2px;
+}
+
+.dqi-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+}
+
+.dqi-patient-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.dqi-patient-name {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.dqi-demographics {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.dqi-symptoms {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.dqi-symptoms strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.dqi-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* Next Patient Highlight Hero Card */
+.next-patient-hero-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--warning);
+  border-radius: var(--radius-md);
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 1.5rem;
+  box-shadow: var(--shadow-card);
+}
+
+.next-patient-populated {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+.np-avatar {
+  width: 50px;
+  height: 50px;
+  min-width: 50px;
+  border-radius: var(--radius-full);
+  background: var(--status-pending-bg);
+  color: var(--warning);
+  font-weight: 700;
+  font-size: 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(197, 139, 50, 0.25);
+}
+
+.panel-subtitle {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin-top: 2px;
+  margin-bottom: 0;
+}
+
+.panel-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* Consultation Workspace Modal Styling */
+.consultation-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+  background: var(--background);
+  padding: 1rem 1.25rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  margin-bottom: 1.25rem;
+}
+
+.cs-block label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+
+.cs-block strong {
+  font-size: 0.95rem;
+  color: var(--text-primary);
+}
+
+.cs-block p {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.consultation-section-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 1.25rem 0;
+}
+
+.clinical-section-title {
+  font-size: 0.88rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: var(--primary);
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.alert-info-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-md);
+  padding: 0.75rem 1rem;
+  font-size: 0.82rem;
+  color: var(--primary-dark);
+  margin-top: 1rem;
+}
+
+.alert-info-box i {
+  color: var(--primary);
+  font-size: 1rem;
+  margin-top: 2px;
+}
+
+.schedule-overview-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.so-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.65rem 0.85rem;
+  background: var(--background);
+  border-radius: var(--radius-sm);
+}
+
+.so-item label {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.so-item strong {
+  font-size: 0.88rem;
+  color: var(--text-primary);
+}
+
 .panel-card {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -1426,6 +1669,16 @@ a {
 .status-badge.scheduled {
   background: var(--status-scheduled-bg);
   color: var(--status-scheduled);
+}
+
+.status-badge.waiting {
+  background: var(--status-pending-bg);
+  color: var(--status-pending);
+}
+
+.status-badge.in-consultation {
+  background: var(--accent-soft);
+  color: var(--primary-light);
 }
 
 .status-badge.completed {

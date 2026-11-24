@@ -156,6 +156,7 @@ function updateAuthUI() {
   const logoutBtn = document.getElementById("btnLogout");
   const dropdownNameEl = document.getElementById("dropdownUserName");
   const dropdownEmailEl = document.getElementById("dropdownUserEmail");
+  const dropdownItemsEl = document.getElementById("dropdownRoleItems");
   const roleSelectorPill = document.getElementById("portalRoleSelector");
 
   if (currentUser) {
@@ -164,10 +165,71 @@ function updateAuthUI() {
     if (avatarEl) avatarEl.textContent = (currentUser.name || "U").charAt(0).toUpperCase();
     if (logoutBtn) logoutBtn.style.display = "block";
     if (dropdownNameEl) dropdownNameEl.textContent = currentUser.name || "User";
-    if (dropdownEmailEl) dropdownEmailEl.textContent = currentUser.email || `${capitalize(currentRole)} Account`;
+    if (dropdownEmailEl) {
+      if (currentRole && currentRole.toLowerCase() === "doctor") {
+        dropdownEmailEl.textContent = `${currentUser.specialization || "Physician"} • Verified`;
+      } else {
+        dropdownEmailEl.textContent = currentUser.email || `${capitalize(currentRole)} Account`;
+      }
+    }
+
+    // Hide top portal switcher whenever user is authenticated in any portal
     if (roleSelectorPill) {
-      // Hide top portal switcher when authenticated inside patient portal
-      roleSelectorPill.style.display = (currentRole && currentRole.toLowerCase() === "patient") ? "none" : "flex";
+      roleSelectorPill.style.display = "none";
+    }
+
+    // Role-specific dropdown navigation links
+    if (dropdownItemsEl) {
+      const role = (currentRole || "").toLowerCase();
+      if (role === "doctor") {
+        dropdownItemsEl.innerHTML = `
+          <a href="#doctor-profile" class="profile-dropdown-item" onclick="showDoctorTab('profile'); closeProfileDropdown();">
+            <i class="fa-regular fa-user"></i> My Profile
+          </a>
+          <a href="#doctor-schedule" class="profile-dropdown-item" onclick="showDoctorTab('schedule'); closeProfileDropdown();">
+            <i class="fa-regular fa-clock"></i> My Schedule
+          </a>
+          <a href="#doctor-queue" class="profile-dropdown-item" onclick="showDoctorTab('queue'); closeProfileDropdown();">
+            <i class="fa-solid fa-list-check"></i> Today's Queue
+          </a>
+          <a href="#doctor-appointments" class="profile-dropdown-item" onclick="showDoctorTab('appointments'); closeProfileDropdown();">
+            <i class="fa-regular fa-calendar-days"></i> Appointments
+          </a>
+          <a href="#doctor-completed" class="profile-dropdown-item" onclick="showDoctorTab('completed'); closeProfileDropdown();">
+            <i class="fa-solid fa-clipboard-check"></i> Completed Visits
+          </a>
+        `;
+      } else if (role === "patient") {
+        dropdownItemsEl.innerHTML = `
+          <a href="#patient-profile" class="profile-dropdown-item" onclick="showPatientTab('profile'); closeProfileDropdown();">
+            <i class="fa-regular fa-user"></i> My Profile
+          </a>
+          <a href="#patient-appointments" class="profile-dropdown-item" onclick="showPatientTab('appointments'); closeProfileDropdown();">
+            <i class="fa-regular fa-calendar-check"></i> My Appointments
+          </a>
+          <a href="#patient-prescriptions" class="profile-dropdown-item" onclick="showPatientTab('prescriptions'); closeProfileDropdown();">
+            <i class="fa-solid fa-prescription-bottle-medical"></i> Prescriptions
+          </a>
+          <a href="#patient-history" class="profile-dropdown-item" onclick="showPatientTab('history'); closeProfileDropdown();">
+            <i class="fa-solid fa-clock-rotate-left"></i> Medical History
+          </a>
+        `;
+      } else if (role === "admin") {
+        dropdownItemsEl.innerHTML = `
+          <a href="#admin-overview" class="profile-dropdown-item" onclick="showAdminTab('overview'); closeProfileDropdown();">
+            <i class="fa-solid fa-hospital"></i> Operations Overview
+          </a>
+          <a href="#admin-doctors" class="profile-dropdown-item" onclick="showAdminTab('doctors'); closeProfileDropdown();">
+            <i class="fa-solid fa-user-doctor"></i> Doctor Management
+          </a>
+          <a href="#admin-patients" class="profile-dropdown-item" onclick="showAdminTab('patients'); closeProfileDropdown();">
+            <i class="fa-solid fa-hospital-user"></i> Patient Directory
+          </a>
+          <a href="#admin-appointments" class="profile-dropdown-item" onclick="showAdminTab('appointments'); closeProfileDropdown();">
+            <i class="fa-solid fa-calendar-days"></i> All Appointments
+          </a>
+        `;
+      }
     }
   } else {
     if (nameEl) nameEl.textContent = "Sign In";
@@ -177,6 +239,7 @@ function updateAuthUI() {
     if (dropdownNameEl) dropdownNameEl.textContent = "Guest";
     if (dropdownEmailEl) dropdownEmailEl.textContent = "Not signed in";
     if (roleSelectorPill) roleSelectorPill.style.display = "flex";
+    if (dropdownItemsEl) dropdownItemsEl.innerHTML = "";
   }
 
   // Update portal view visibility based on auth
@@ -1362,55 +1425,224 @@ async function loadDoctorDashboard() {
   const hr = new Date().getHours();
   const greeting = hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening";
   const docName = currentUser.name.startsWith("Dr.") ? currentUser.name : `Dr. ${currentUser.name}`;
-  document.getElementById("doctorGreeting").textContent = `${greeting}, ${docName}`;
-  document.getElementById("doctorSpecialtySubtitle").textContent = "Today's Clinical Queue";
-
+  
   const res = await apiRequest(`/api/appointments?doctor_id=${currentUser.id}`);
   if (res.ok && Array.isArray(res.data)) {
     const appts = res.data;
     const today = todayStr();
-    const todayQueue = appts.filter(a => a.appointment_date === today && (a.status === "Scheduled" || a.status === "Rescheduled"));
-    const upcoming = appts.filter(a => a.appointment_date >= today && (a.status === "Scheduled" || a.status === "Rescheduled"));
-    const completed = appts.filter(a => a.status === "Completed");
-    const cancelled = appts.filter(a => a.status === "Cancelled");
+    const todayAll = appts.filter(a => a.appointment_date === today);
+    const waitingToday = todayAll.filter(a => a.status === "Scheduled" || a.status === "Rescheduled");
+    const completedToday = todayAll.filter(a => a.status === "Completed");
+    const remainingToday = waitingToday.length;
 
-    document.getElementById("dMetricToday").textContent = todayQueue.length;
-    document.getElementById("dMetricUpcoming").textContent = upcoming.length;
-    document.getElementById("dMetricCompleted").textContent = completed.length;
-    document.getElementById("dMetricCancelled").textContent = cancelled.length;
-    document.getElementById("dQueueCountBadge").textContent = `${todayQueue.length} Waiting Today`;
+    const allCompleted = appts.filter(a => a.status === "Completed");
 
-    renderDoctorDashboardQueue(todayQueue);
+    // Welcome Greeting
+    document.getElementById("doctorGreeting").textContent = `${greeting}, ${docName}`;
+    const subTitleEl = document.getElementById("doctorSpecialtySubtitle");
+    if (subTitleEl) {
+      subTitleEl.textContent = `You have ${waitingToday.length} ${pluralize(waitingToday.length, "consultation", "consultations")} scheduled in queue today. Review your queue and continue patient care.`;
+    }
+
+    // Workload Summary (4 Metrics)
+    const tEl = document.getElementById("dMetricToday");
+    const tLbl = document.getElementById("dMetricTodayLabel");
+    if (tEl) tEl.textContent = todayAll.length;
+    if (tLbl) tLbl.textContent = pluralize(todayAll.length, "Today's visit", "Today's visits");
+
+    const wEl = document.getElementById("dMetricWaiting");
+    const wLbl = document.getElementById("dMetricWaitingLabel");
+    if (wEl) wEl.textContent = waitingToday.length;
+    if (wLbl) wLbl.textContent = pluralize(waitingToday.length, "Patient waiting", "Waiting in queue");
+
+    const cEl = document.getElementById("dMetricCompleted");
+    const cLbl = document.getElementById("dMetricCompletedLabel");
+    if (cEl) cEl.textContent = completedToday.length;
+    if (cLbl) cLbl.textContent = pluralize(completedToday.length, "Completed today", "Completed today");
+
+    const rEl = document.getElementById("dMetricRemaining");
+    const rLbl = document.getElementById("dMetricRemainingLabel");
+    if (rEl) rEl.textContent = remainingToday;
+    if (rLbl) rLbl.textContent = pluralize(remainingToday, "Remaining visit", "Remaining today");
+
+    const badgeEl = document.getElementById("dQueueCountBadge");
+    if (badgeEl) badgeEl.textContent = `${waitingToday.length} Waiting`;
+
+    // Render Next Patient Hero Card
+    renderDoctorNextPatient(waitingToday[0]);
+
+    // Render Today's Queue List on Dashboard
+    renderDoctorDashboardQueue(todayAll);
+
+    // Render Bottom Split Section
+    renderDoctorRecentCompleted(allCompleted);
+    renderDoctorScheduleOverview();
   }
 }
 
-function renderDoctorDashboardQueue(queue) {
-  const container = document.getElementById("doctorDashboardQueueList");
-  if (!queue || queue.length === 0) {
-    container.innerHTML = `<div class="empty-state">No patients waiting in queue today.</div>`;
+function renderDoctorNextPatient(nextAppt) {
+  const body = document.getElementById("nextPatientBody");
+  const badge = document.getElementById("nextPatientBadge");
+  if (!body) return;
+
+  if (!nextAppt) {
+    if (badge) badge.style.display = "none";
+    body.innerHTML = `
+      <div class="next-consultation-empty">
+        <div class="empty-icon-wrap" style="background:var(--accent-soft); color:var(--primary);">
+          <i class="fa-solid fa-clipboard-check"></i>
+        </div>
+        <div class="empty-text-wrap">
+          <h4>No patients currently waiting in queue</h4>
+          <p>All scheduled consultations for today are currently completed or your queue is clear.</p>
+        </div>
+        <button type="button" class="btn btn-secondary-sm" onclick="showDoctorTab('appointments')">
+          View All Consultations
+        </button>
+      </div>
+    `;
     return;
   }
-  container.innerHTML = queue.map(a => `
-    <div class="appointment-card mb-2">
-      <div class="appt-main">
-        <div class="appt-date-block">
-          <div class="month">${formatMonth(a.appointment_date)}</div>
-          <div class="day">${formatDay(a.appointment_date)}</div>
-          <div class="slot">${a.time_slot}</div>
-        </div>
-        <div class="appt-info">
-          <strong>${escapeHtml(a.patient_name)} (${a.patient_age} yrs &bull; ${a.patient_gender})</strong>
-          <p><i class="fa-solid fa-phone"></i> ${escapeHtml(a.patient_phone)}</p>
-          <p><i class="fa-solid fa-notes-medical"></i> Symptoms: ${escapeHtml(a.notes || "Routine consultation")}</p>
+
+  if (badge) {
+    badge.style.display = "inline-flex";
+    badge.innerHTML = `<span class="status-dot-sm"></span> Waiting`;
+  }
+
+  body.innerHTML = `
+    <div class="next-patient-populated">
+      <div class="nc-main-info">
+        <div class="np-avatar">${(nextAppt.patient_name || "P").charAt(0).toUpperCase()}</div>
+        <div class="nc-details">
+          <div class="dqi-patient-row">
+            <span class="dqi-patient-name">${escapeHtml(nextAppt.patient_name)}</span>
+            <span class="dqi-demographics">${nextAppt.patient_age ? nextAppt.patient_age + " yrs" : ""} ${nextAppt.patient_gender ? "&bull; " + nextAppt.patient_gender : ""}</span>
+            <span class="status-badge waiting"><span class="status-dot-sm"></span> Waiting</span>
+          </div>
+          <div class="nc-schedule-meta">
+            <span><i class="fa-regular fa-clock"></i> <strong>${escapeHtml(nextAppt.time_slot)}</strong> Today</span>
+            ${nextAppt.patient_phone ? `<span><i class="fa-solid fa-phone"></i> ${escapeHtml(nextAppt.patient_phone)}</span>` : ""}
+          </div>
+          <div class="dqi-symptoms">
+            <i class="fa-solid fa-notes-medical"></i> <span><strong>Reason:</strong> ${escapeHtml(nextAppt.notes || "General consultation")}</span>
+          </div>
         </div>
       </div>
-      <div class="appt-actions">
-        <button class="btn btn-accent btn-outline-sm" onclick="openConsultationModal(${a.id})">
-          <i class="fa-solid fa-stethoscope"></i> Consult & Complete
+      <div class="nc-actions">
+        <button type="button" class="btn btn-primary" onclick="openConsultationModal(${nextAppt.id})">
+          <i class="fa-solid fa-stethoscope"></i> Start Consultation
         </button>
       </div>
     </div>
-  `).join("");
+  `;
+}
+
+function renderDoctorDashboardQueue(todayAppts) {
+  const container = document.getElementById("doctorDashboardQueueList");
+  if (!container) return;
+
+  if (!todayAppts || todayAppts.length === 0) {
+    container.innerHTML = `<div class="empty-state">No consultations scheduled for today. Your clinical queue is clear.</div>`;
+    return;
+  }
+
+  container.innerHTML = todayAppts.map((a, idx) => {
+    const isWaiting = (a.status === "Scheduled" || a.status === "Rescheduled");
+    return `
+      <div class="doctor-queue-item ${isWaiting && idx === 0 ? 'next-up' : ''}">
+        <div class="dqi-main">
+          <div class="dqi-time-block">
+            <div class="dqi-slot">${escapeHtml(a.time_slot)}</div>
+            <div class="dqi-date">Today</div>
+          </div>
+          <div class="dqi-info">
+            <div class="dqi-patient-row">
+              <span class="dqi-patient-name">${escapeHtml(a.patient_name)}</span>
+              <span class="dqi-demographics">${a.patient_age ? a.patient_age + " yrs" : ""} ${a.patient_gender ? "&bull; " + a.patient_gender : ""}</span>
+              <span class="status-badge ${a.status.toLowerCase()}">${a.status}</span>
+            </div>
+            <div class="dqi-symptoms">
+              <i class="fa-solid fa-notes-medical"></i> <span><strong>Reason:</strong> ${escapeHtml(a.notes || "General consultation")}</span>
+            </div>
+          </div>
+        </div>
+        <div class="dqi-actions">
+          ${isWaiting ? `
+            <button type="button" class="btn btn-primary btn-sm" onclick="openConsultationModal(${a.id})">
+              <i class="fa-solid fa-stethoscope"></i> Start Consultation
+            </button>
+          ` : ''}
+          ${a.status === 'Completed' ? `
+            <button type="button" class="btn-secondary-sm" onclick="openClinicalSummaryModal(${a.id})">
+              <i class="fa-solid fa-file-medical"></i> View Summary
+            </button>
+          ` : ''}
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function renderDoctorRecentCompleted(completedList) {
+  const container = document.getElementById("doctorDashboardRecentCompleted");
+  if (!container) return;
+
+  if (!completedList || completedList.length === 0) {
+    container.innerHTML = `
+      <div class="recent-care-empty">
+        <i class="fa-solid fa-clipboard-check"></i>
+        <p>No completed consultations on record yet.</p>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = `
+    <div class="recent-care-list">
+      ${completedList.slice(0, 3).map(a => `
+        <div class="recent-care-item">
+          <div class="rci-main">
+            <div class="rci-icon">
+              <i class="fa-solid fa-notes-medical"></i>
+            </div>
+            <div class="rci-text">
+              <strong>${escapeHtml(a.patient_name)}</strong>
+              <span>Diagnosis: ${escapeHtml(a.diagnosis || "Consultation finalized")} &bull; ${escapeHtml(a.appointment_date)}</span>
+            </div>
+          </div>
+          <button type="button" class="btn-secondary-sm" onclick="openClinicalSummaryModal(${a.id})">
+            Summary
+          </button>
+        </div>
+      `).join("")}
+    </div>
+  `;
+}
+
+function renderDoctorScheduleOverview() {
+  const container = document.getElementById("doctorDashboardScheduleOverview");
+  if (!container || !currentUser) return;
+
+  container.innerHTML = `
+    <div class="schedule-overview-grid">
+      <div class="so-item">
+        <label>Operating Hours</label>
+        <strong>${escapeHtml(currentUser.working_hours_start || '09:00 AM')} &ndash; ${escapeHtml(currentUser.working_hours_end || '05:00 PM')}</strong>
+      </div>
+      <div class="so-item">
+        <label>Consultation Duration</label>
+        <strong>${currentUser.slot_duration_mins || 30} Minutes</strong>
+      </div>
+      <div class="so-item">
+        <label>Clinical Status</label>
+        <strong class="text-success"><span class="status-dot-sm"></span> ${currentUser.is_active ? 'Accepting Patients' : 'Unavailable'}</strong>
+      </div>
+      <div class="so-item">
+        <label>Specialization</label>
+        <strong>${escapeHtml(currentUser.specialization || "General Medicine")}</strong>
+      </div>
+    </div>
+  `;
 }
 
 async function loadDoctorQueue() {
@@ -1419,32 +1651,49 @@ async function loadDoctorQueue() {
   const container = document.getElementById("doctorQueueList");
   if (res.ok && Array.isArray(res.data)) {
     const today = todayStr();
-    const queue = res.data.filter(a => a.appointment_date === today && (a.status === "Scheduled" || a.status === "Rescheduled"));
+    const queue = res.data.filter(a => a.appointment_date === today);
     if (queue.length === 0) {
-      container.innerHTML = `<div class="empty-state">No scheduled consultations for today.</div>`;
+      container.innerHTML = `<div class="empty-state">No scheduled consultations for today. Your queue is clear.</div>`;
       return;
     }
-    container.innerHTML = queue.map(a => `
-      <div class="appointment-card">
-        <div class="appt-main">
-          <div class="appt-date-block">
-            <div class="month">${formatMonth(a.appointment_date)}</div>
-            <div class="day">${formatDay(a.appointment_date)}</div>
-            <div class="slot">${a.time_slot}</div>
+    container.innerHTML = queue.map(a => {
+      const isWaiting = (a.status === "Scheduled" || a.status === "Rescheduled");
+      return `
+        <div class="doctor-queue-item">
+          <div class="dqi-main">
+            <div class="dqi-time-block">
+              <div class="dqi-slot">${escapeHtml(a.time_slot)}</div>
+              <div class="dqi-date">Today</div>
+            </div>
+            <div class="dqi-info">
+              <div class="dqi-patient-row">
+                <span class="dqi-patient-name">${escapeHtml(a.patient_name)}</span>
+                <span class="dqi-demographics">${a.patient_age ? a.patient_age + " yrs" : ""} ${a.patient_gender ? "&bull; " + a.patient_gender : ""}</span>
+                <span class="status-badge ${a.status.toLowerCase()}">${a.status}</span>
+              </div>
+              <p style="font-size:0.8rem; color:var(--text-secondary); margin-top:2px;">
+                <i class="fa-solid fa-phone"></i> ${escapeHtml(a.patient_phone || "Not specified")} &bull; ${escapeHtml(a.patient_email || "")}
+              </p>
+              <div class="dqi-symptoms">
+                <i class="fa-solid fa-notes-medical"></i> <span><strong>Reason:</strong> ${escapeHtml(a.notes || "None specified")}</span>
+              </div>
+            </div>
           </div>
-          <div class="appt-info">
-            <strong>${escapeHtml(a.patient_name)} (${a.patient_age} yrs &bull; ${a.patient_gender})</strong>
-            <p><i class="fa-solid fa-phone"></i> ${escapeHtml(a.patient_phone)} &bull; ${escapeHtml(a.patient_email)}</p>
-            <p><i class="fa-solid fa-notes-medical"></i> Symptoms: ${escapeHtml(a.notes || "None specified")}</p>
+          <div class="dqi-actions">
+            ${isWaiting ? `
+              <button type="button" class="btn btn-primary" onclick="openConsultationModal(${a.id})">
+                <i class="fa-solid fa-stethoscope"></i> Start Consultation
+              </button>
+            ` : ''}
+            ${a.status === 'Completed' ? `
+              <button type="button" class="btn-secondary-sm" onclick="openClinicalSummaryModal(${a.id})">
+                <i class="fa-solid fa-file-medical"></i> View Summary
+              </button>
+            ` : ''}
           </div>
         </div>
-        <div class="appt-actions">
-          <button class="btn btn-success" onclick="openConsultationModal(${a.id})">
-            <i class="fa-solid fa-stethoscope"></i> Complete Consultation
-          </button>
-        </div>
-      </div>
-    `).join("");
+      `;
+    }).join("");
   }
 }
 
@@ -1458,32 +1707,35 @@ async function loadDoctorAllAppointments() {
       return;
     }
     container.innerHTML = res.data.map(a => `
-      <div class="appointment-card">
-        <div class="appt-main">
-          <div class="appt-date-block">
-            <div class="month">${formatMonth(a.appointment_date)}</div>
-            <div class="day">${formatDay(a.appointment_date)}</div>
-            <div class="slot">${a.time_slot}</div>
+      <div class="doctor-queue-item">
+        <div class="dqi-main">
+          <div class="dqi-time-block">
+            <div class="dqi-slot">${escapeHtml(a.time_slot)}</div>
+            <div class="dqi-date">${formatMonth(a.appointment_date)} ${formatDay(a.appointment_date)}</div>
           </div>
-          <div class="appt-info">
-            <strong>${escapeHtml(a.patient_name)} (${a.patient_age} yrs)</strong>
-            <p><i class="fa-solid fa-phone"></i> ${escapeHtml(a.patient_phone)}</p>
-            <p><i class="fa-regular fa-comment-dots"></i> Reason: ${escapeHtml(a.notes || "General Consultation")}</p>
-            ${a.diagnosis ? `<p class="text-success"><strong>Diagnosis:</strong> ${escapeHtml(a.diagnosis)}</p>` : ''}
+          <div class="dqi-info">
+            <div class="dqi-patient-row">
+              <span class="dqi-patient-name">${escapeHtml(a.patient_name)}</span>
+              <span class="dqi-demographics">${a.patient_age ? a.patient_age + " yrs" : ""} ${a.patient_gender ? "&bull; " + a.patient_gender : ""}</span>
+              <span class="status-badge ${a.status.toLowerCase()}">${a.status}</span>
+            </div>
+            <div class="dqi-symptoms">
+              <i class="fa-regular fa-comment-dots"></i> <span><strong>Reason:</strong> ${escapeHtml(a.notes || "General Consultation")}</span>
+            </div>
+            ${a.diagnosis ? `<p style="font-size:0.82rem; color:var(--success); margin-top:2px;"><strong>Diagnosis:</strong> ${escapeHtml(a.diagnosis)}</p>` : ''}
           </div>
         </div>
-        <div class="appt-actions">
-          <span class="status-badge ${a.status.toLowerCase()}">${a.status}</span>
+        <div class="dqi-actions">
           ${(a.status === 'Scheduled' || a.status === 'Rescheduled') ? `
-            <button class="btn btn-outline-sm" onclick="openConsultationModal(${a.id})">
-              <i class="fa-solid fa-stethoscope"></i> Consult
+            <button type="button" class="btn btn-primary btn-sm" onclick="openConsultationModal(${a.id})">
+              <i class="fa-solid fa-stethoscope"></i> Start Consultation
             </button>
-            <button class="btn btn-outline-sm text-danger" onclick="openCancelModal(${a.id})">
+            <button type="button" class="btn-secondary-sm text-danger" onclick="openCancelModal(${a.id})">
               <i class="fa-solid fa-ban"></i> Cancel
             </button>
           ` : ''}
           ${a.status === 'Completed' ? `
-            <button class="btn btn-outline-sm" onclick="openClinicalSummaryModal(${a.id})">
+            <button type="button" class="btn-secondary-sm" onclick="openClinicalSummaryModal(${a.id})">
               <i class="fa-solid fa-file-medical"></i> View Summary
             </button>
           ` : ''}
@@ -1503,22 +1755,26 @@ async function loadDoctorCompleted() {
       return;
     }
     container.innerHTML = res.data.map(a => `
-      <div class="appointment-card">
-        <div class="appt-main">
-          <div class="appt-date-block">
-            <div class="month">${formatMonth(a.appointment_date)}</div>
-            <div class="day">${formatDay(a.appointment_date)}</div>
-            <div class="slot">${a.time_slot}</div>
+      <div class="doctor-queue-item">
+        <div class="dqi-main">
+          <div class="dqi-time-block">
+            <div class="dqi-slot">${escapeHtml(a.time_slot)}</div>
+            <div class="dqi-date">${formatMonth(a.appointment_date)} ${formatDay(a.appointment_date)}</div>
           </div>
-          <div class="appt-info">
-            <strong>Patient: ${escapeHtml(a.patient_name)}</strong>
-            <p class="text-success"><i class="fa-solid fa-notes-medical"></i> <strong>Diagnosis:</strong> ${escapeHtml(a.diagnosis)}</p>
-            <p style="font-family:monospace; font-size:0.82rem;"><i class="fa-solid fa-prescription"></i> Rx: ${escapeHtml(a.prescription || "None")}</p>
+          <div class="dqi-info">
+            <div class="dqi-patient-row">
+              <span class="dqi-patient-name">${escapeHtml(a.patient_name)}</span>
+              <span class="status-badge completed">Completed</span>
+            </div>
+            <p style="font-size:0.85rem; color:var(--success); margin-top:3px;">
+              <i class="fa-solid fa-notes-medical"></i> <strong>Diagnosis:</strong> ${escapeHtml(a.diagnosis || "Finalized")}
+            </p>
+            ${a.prescription ? `<p style="font-family:monospace; font-size:0.8rem; color:var(--text-secondary); margin-top:2px;"><i class="fa-solid fa-prescription"></i> Rx: ${escapeHtml(a.prescription)}</p>` : ''}
           </div>
         </div>
-        <div class="appt-actions">
-          <button class="btn btn-outline-sm" onclick="openClinicalSummaryModal(${a.id})">
-            <i class="fa-solid fa-file-medical"></i> Summary
+        <div class="dqi-actions">
+          <button type="button" class="btn-secondary-sm" onclick="openClinicalSummaryModal(${a.id})">
+            <i class="fa-solid fa-file-medical"></i> View Summary
           </button>
         </div>
       </div>
@@ -1535,16 +1791,35 @@ async function openConsultationModal(apptId) {
   document.getElementById("consultPrescription").value = "";
   document.getElementById("consultRecommendations").value = "";
 
+  const submitBtn = document.getElementById("btnSubmitConsultation");
+  if (submitBtn) {
+    submitBtn.disabled = false;
+    submitBtn.innerHTML = `<i class="fa-solid fa-check"></i> Complete Consultation`;
+  }
+
   const res = await apiRequest(`/api/appointments?doctor_id=${currentUser.id}`);
   if (res.ok && Array.isArray(res.data)) {
     const a = res.data.find(item => item.id === apptId);
     if (a) {
       document.getElementById("consultPatientSummary").innerHTML = `
-        <div class="flex-between">
-          <strong>Patient: ${escapeHtml(a.patient_name)} (${a.patient_age} yrs &bull; ${a.patient_gender})</strong>
-          <span class="status-badge ${a.status.toLowerCase()}">${a.status}</span>
+        <div class="consultation-summary-grid">
+          <div class="cs-block">
+            <label>PATIENT DETAILS</label>
+            <strong>${escapeHtml(a.patient_name)}</strong>
+            <p>${a.patient_age ? a.patient_age + " yrs" : ""} ${a.patient_gender ? "&bull; " + a.patient_gender : ""} ${a.patient_phone ? "&bull; " + escapeHtml(a.patient_phone) : ""}</p>
+          </div>
+          <div class="cs-block">
+            <label>APPOINTMENT SCHEDULE</label>
+            <strong>${formatFullDate(a.appointment_date)}</strong>
+            <p><i class="fa-regular fa-clock"></i> ${escapeHtml(a.time_slot)} &bull; Status: <span class="status-badge ${a.status.toLowerCase()}">${a.status}</span></p>
+          </div>
+          <div class="cs-block" style="grid-column: span 2;">
+            <label>CHIEF COMPLAINT / REPORTED SYMPTOMS</label>
+            <p style="font-size:0.92rem; color:var(--text-primary); font-weight:500;">
+              ${escapeHtml(a.notes || "Routine clinical checkup and consultation")}
+            </p>
+          </div>
         </div>
-        <p style="margin-top:4px;"><strong>Symptoms / Reported Reason:</strong> ${escapeHtml(a.notes || "Routine checkup")}</p>
       `;
     }
   }
@@ -1559,8 +1834,14 @@ async function handleCompleteConsultation(e) {
   const recommendations = document.getElementById("consultRecommendations").value.trim();
 
   if (!diagnosis) {
-    showToast("Diagnosis is required to complete the appointment.", "error");
+    showToast("Clinical diagnosis is required to complete the appointment.", "error");
     return;
+  }
+
+  const submitBtn = document.getElementById("btnSubmitConsultation");
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Finalizing Record...`;
   }
 
   const res = await apiRequest(`/api/appointments/${apptId}/complete`, {
@@ -1568,11 +1849,18 @@ async function handleCompleteConsultation(e) {
     body: JSON.stringify({ diagnosis, prescription, recommendations })
   });
 
+  if (submitBtn) {
+    submitBtn.disabled = false;
+    submitBtn.innerHTML = `<i class="fa-solid fa-check"></i> Complete Consultation`;
+  }
+
   if (res.ok && res.data.success) {
     showToast("Consultation completed and clinical notes recorded!", "success");
     closeModal("consultationModal");
     loadDoctorDashboard();
     loadDoctorQueue();
+    loadDoctorAllAppointments();
+    loadDoctorCompleted();
     loadNotifications();
   } else {
     showToast(res.data.error || "Failed to finalize consultation", "error");
