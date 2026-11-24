@@ -83,3 +83,19 @@ def validate_time_slot(time_slot: str) -> tuple[bool, str]:
         if slot.upper() == cleaned:
             return True, slot
     return False, f"Invalid time slot. Allowed slots: {', '.join(TIME_SLOTS)}"
+
+def validate_password(password: str, min_length: int = 6) -> tuple[bool, str]:
+    if not password or len(password.strip()) < min_length:
+        return False, f"Password must be at least {min_length} characters long."
+    return True, password.strip()
+
+def validate_text(text: str, field_name: str = "Input", min_len: int = 1, max_len: int = 2000) -> tuple[bool, str]:
+    if not text or not text.strip():
+        return False, f"{field_name} cannot be empty."
+    clean = text.strip()
+    if len(clean) < min_len:
+        return False, f"{field_name} must be at least {min_len} characters."
+    if len(clean) > max_len:
+        return False, f"{field_name} cannot exceed {max_len} characters."
+    return True, clean
+

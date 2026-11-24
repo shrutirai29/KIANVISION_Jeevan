@@ -148,7 +148,8 @@ The web application was rebuilt using the official **KIANVISION HEALTH** emerald
   - Collapsible responsive sidebar navigation tailored to Patient, Doctor, and Admin.
   - Interactive doctor cards with specialization chips, qualifications, and live booking integration.
   - Real-time slot picker pills with immediate visual status (`Available` vs `Booked`).
-  - Color-coded status badges: Scheduled (Blue), Rescheduled (Purple), Completed (Green), Cancelled (Red).
+  - Color-coded status badges: Scheduled (Emerald `#174A3A`), Rescheduled (Plum `#8067A5`), Completed (Green `#3F8F6B`), Cancelled (Red `#B85450`).
+  - Strict ZERO BLUE healthcare identity across all CSS variables, typography, icons, and focus outlines.
   - Floating toast notification system with auto-dismiss.
   - Printable official consultation summary modal with clinical record disclaimer.
 
@@ -159,15 +160,18 @@ The web application was rebuilt using the official **KIANVISION HEALTH** emerald
 | File | Type | Summary of Changes |
 | :--- | :--- | :--- |
 | `database.py` | Backend / DB | Safe column migrations for passwords, doctor schedule/qualifications, notifications table, indexes, and seeded credentials. |
-| `services.py` | Service Layer | Scrypt password hashing, in-app notification service, atomic transactions (`BEGIN IMMEDIATE`), schedule configuration, patient profile updates, prescription queries, and CSV generators. |
-| `app.py` | API / Routing | Server-side sessions, login rate limiter, CSRF token validation, RBAC decorators, notification routes, CSV export routes, printable summary endpoint. |
-| `templates/index.html` | Frontend Template | Complete semantic redesign for KIANVISION HEALTH: sidebar navigation, patient portal, doctor portal, admin operations console, and modals. |
-| `static/css/style.css` | Styling | Official KIANVISION color palette, responsive sidebar, toast animations, data tables, and print styles. |
-| `static/js/app.js` | Frontend Logic | Modular JS client handling sessions, CSRF headers, portal switching, guided slot picker, and modal interactions. |
+| `services.py` | Service Layer | Scrypt password hashing, in-app notification service, atomic transactions (`BEGIN IMMEDIATE`), password change method, schedule configuration, patient profile updates, prescription queries, and CSV generators. |
+| `app.py` | API / Routing | Server-side sessions, spoofed identity rejection, global CSRF enforcement via `@app.before_request`, password change endpoint, login rate limiter, RBAC decorators, notification routes, CSV export routes, printable summary endpoint. |
+| `validators.py` | Validation | Validations for name, email, phone, age, gender, date, time slots, passwords, and clinical text fields. |
+| `templates/index.html` | Frontend Template | Complete semantic redesign for KIANVISION HEALTH: sidebar navigation, patient portal, doctor portal, admin operations console, and accessible modals. |
+| `static/css/style.css` | Styling | Strict NO BLUE Emerald Clinical design system (`#174A3A`, `#10382B`, `#2F6B55`, `#78A68F`, `#E3EFE8`, `#F7F6F1`, `#17211D`), button loading states, empty states, and responsive media queries. |
+| `static/js/app.js` | Frontend Logic | Modular JS client handling sessions, CSRF headers, button loading spinners, modal ESC key dismiss, portal switching, guided slot picker, and modal interactions. |
 | `tests/test_system.py` | Verification | Expanded to cover all 20 required unit and integration scenarios. |
 | `tests/test_e2e.py` | Verification | Verified 8-step full consultation lifecycle flow. |
-| `README.md` | Documentation | Comprehensive enterprise documentation, architecture guide, credentials, and deployment instructions. |
-| `.env.example` | Configuration | Environment configuration template for production and development. |
+| `tests/test_security_audit.py` | Security Audit | Dedicated suite validating spoofed header rejection, CSRF protection, and data isolation. |
+| `README.md` | Documentation | Comprehensive enterprise documentation, architecture guide, demo credentials warning, and deployment instructions. |
+| `.env.example` | Configuration | Environment configuration template for production and development with explicit demo credential warning. |
+| `.gitignore` | Repository Hygiene | Enforced exclusion of `.env` files and runtime logs. |
 | `IMPLEMENTATION_PLAN.md`| Audit / Planning | Initial codebase audit and phased roadmap. |
 
 ---
@@ -176,45 +180,21 @@ The web application was rebuilt using the official **KIANVISION HEALTH** emerald
 
 ### 8.1 Unit & Security Test Suite (`tests/test_system.py`)
 Executed command: `python tests/test_system.py`
-
-| # | Test Method Name | Scenario Description | Result |
-|---|---|---|---|
-| 1 | `test_01_patient_registration` | Valid registration, phone/email validation, password hashing | **PASSED** |
-| 2 | `test_02_duplicate_email_prevention` | Rejection of existing email address | **PASSED** |
-| 3 | `test_03_authentication` | Valid credential authentication for Patient, Doctor, Admin | **PASSED** |
-| 4 | `test_04_invalid_authentication` | Rejection of invalid passwords and non-existent IDs | **PASSED** |
-| 5 | `test_05_patient_data_isolation` | Patients cannot view or query appointments of other patients | **PASSED** |
-| 6 | `test_06_doctor_data_isolation` | Doctors only receive appointments assigned to them | **PASSED** |
-| 7 | `test_07_admin_authorization` | Admin hospital-wide access and doctor schedule modification | **PASSED** |
-| 8 | `test_08_appointment_booking` | Booking creation with open slot and Scheduled status | **PASSED** |
-| 9 | `test_09_doctor_double_booking` | Prevention of booking same doctor on same date and slot | **PASSED** |
-| 10 | `test_10_patient_double_booking` | Prevention of patient having two appointments at same time | **PASSED** |
-| 11 | `test_11_concurrent_booking_attempts`| Threaded race simulation: exactly 1 succeeds, 1 rejected | **PASSED** |
-| 12 | `test_12_cancellation` | Self-service cancellation with mandatory reason | **PASSED** |
-| 13 | `test_13_slot_release` | Re-booking previously cancelled slot succeeds immediately | **PASSED** |
-| 14 | `test_14_rescheduling` | Rescheduling to new open date/slot with conflict validation | **PASSED** |
-| 15 | `test_15_completed_appointment_immutability`| Rejection of cancellation/rescheduling of completed visits | **PASSED** |
-| 16 | `test_16_clinical_notes_persistence` | Verification of diagnosis and prescription storage | **PASSED** |
-| 17 | `test_17_audit_log_creation` | Audit history records transition, actor, reason, timestamp | **PASSED** |
-| 18 | `test_18_invalid_api_inputs` | Validation rejection of past dates and invalid time slots | **PASSED** |
-| 19 | `test_19_authentication_bypass_attempts`| Denial of spoofed role headers without verified session | **PASSED** |
-| 20 | `test_20_session_expiration_and_rate_limiting`| Rate limiting returns HTTP 429 after 5 failed login attempts | **PASSED** |
-
-**Summary**: `Ran 20 tests in 1.569s. Status: OK (100% Passing).`
+Status: **20 / 20 PASSED** in 1.467s.
 
 ### 8.2 End-to-End Integration Flow (`tests/test_e2e.py`)
 Executed command: `python tests/test_e2e.py`
+Status: **ALL 8 END-TO-END FLOW STEPS VERIFIED & PASSED!**
 
-- **Step 1: Patient Registration** $\rightarrow$ `[✓] Passed (ID #7)`
-- **Step 2: Patient Login** $\rightarrow$ `[✓] Passed (Elena Rostova)`
-- **Step 3: Search Doctor** $\rightarrow$ `[✓] Passed (Dr. Sarah Jenkins - Cardiology)`
-- **Step 4: Book Appointment** $\rightarrow$ `[✓] Passed (Appointment #12 at 02:00 PM)`
-- **Step 5: Doctor Login** $\rightarrow$ `[✓] Passed (Dr. Sarah Jenkins)`
-- **Step 6: Doctor Views Queue** $\rightarrow$ `[✓] Passed (Verified patient & symptoms)`
-- **Step 7: Complete Consultation** $\rightarrow$ `[✓] Passed (Diagnosis & Rx recorded)`
-- **Step 8: Patient Views Clinical Notes** $\rightarrow$ `[✓] Passed (Diagnosis & Rx retrieved)`
-
-**Summary**: `ALL 8 END-TO-END FLOW STEPS VERIFIED & PASSED!`
+### 8.3 Security Hardening Audit Suite (`tests/test_security_audit.py`)
+Executed command: `python tests/test_security_audit.py`
+Status: **6 / 6 PASSED** in 1.234s.
+- `test_01_spoofed_admin_header_blocked`: **PASSED** (HTTP 403 Forbidden on spoofed role headers)
+- `test_02_unauthenticated_request_rejected`: **PASSED** (HTTP 401 Unauthorized on unauthenticated request)
+- `test_03_patient_cross_data_isolation`: **PASSED** (HTTP 403 Forbidden on cross-patient data access)
+- `test_04_patient_cannot_complete_consultation`: **PASSED** (HTTP 403 Forbidden when patient attempts consultation completion)
+- `test_05_csrf_enforcement_on_active_session`: **PASSED** (HTTP 403 Forbidden on missing/invalid CSRF token)
+- `test_06_password_change_security`: **PASSED** (Password change verifies current credentials and hashes new secret)
 
 ---
 

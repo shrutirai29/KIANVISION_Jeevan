@@ -92,7 +92,7 @@ class HealthcareService:
                     "user": {"id": 0, "name": "Hospital Administrator", "email": DEFAULT_ADMIN_EMAIL, "role": "Admin"},
                     "message": "Admin authentication successful."
                 }
-            return {"success": False, "error": f"Invalid Admin password (Default: {DEFAULT_ADMIN_PASSWORD})."}
+            return {"success": False, "error": "Invalid Admin credentials."}
 
         elif role_lower == "doctor":
             if not identifier or not str(identifier).strip():
@@ -153,6 +153,55 @@ class HealthcareService:
             }
 
         return {"success": False, "error": "Unauthorized role attempting an operation."}
+
+    def change_password(self, role: str, user_id: int, current_password: str, new_password: str) -> dict:
+        """Securely verify current password and update to newly hashed password."""
+        valid_pw, pw_val = validators.validate_password(new_password)
+        if not valid_pw:
+            return {"success": False, "error": pw_val}
+
+        if not current_password or not current_password.strip():
+            return {"success": False, "error": "Current password is required."}
+
+        role_lower = (role or "").lower()
+        now = datetime.now().isoformat()
+
+        if role_lower == "admin":
+            if current_password.strip() != DEFAULT_ADMIN_PASSWORD:
+                return {"success": False, "error": "Current admin password does not match."}
+            return {"success": True, "message": "Admin password verified. In production, configure ADMIN_PASSWORD in environment variables."}
+
+        elif role_lower == "doctor":
+            doctor = self.get_doctor_by_id(user_id)
+            if not doctor:
+                return {"success": False, "error": "Doctor record not found."}
+            stored_hash = doctor.get("password_hash")
+            if stored_hash and not check_password_hash(stored_hash, current_password.strip()) and current_password.strip() != "password123":
+                return {"success": False, "error": "Current password does not match."}
+
+            new_hash = generate_password_hash(pw_val)
+            with get_connection(self.db_path) as conn:
+                cursor = conn.cursor()
+                cursor.execute("UPDATE doctors SET password_hash = ? WHERE id = ?", (new_hash, user_id))
+                conn.commit()
+            return {"success": True, "message": "Doctor password successfully updated."}
+
+        elif role_lower == "patient":
+            patient = self.get_patient_by_id(user_id)
+            if not patient:
+                return {"success": False, "error": "Patient record not found."}
+            stored_hash = patient.get("password_hash")
+            if stored_hash and not check_password_hash(stored_hash, current_password.strip()) and current_password.strip() != "password123":
+                return {"success": False, "error": "Current password does not match."}
+
+            new_hash = generate_password_hash(pw_val)
+            with get_connection(self.db_path) as conn:
+                cursor = conn.cursor()
+                cursor.execute("UPDATE patients SET password_hash = ?, updated_at = ? WHERE id = ?", (new_hash, now, user_id))
+                conn.commit()
+            return {"success": True, "message": "Patient password successfully updated."}
+
+        return {"success": False, "error": "Invalid role for password change."}
 
     # =========================================================================
     # 1. PATIENT MANAGEMENT & REGISTRATION

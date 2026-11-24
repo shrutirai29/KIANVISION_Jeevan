@@ -24,12 +24,7 @@ async function apiRequest(endpoint, options = {}) {
     headers["X-CSRF-Token"] = csrfToken;
   }
 
-  // Fallback requester headers if currentUser is active
-  if (currentRole && currentUser) {
-    headers["X-User-Role"] = currentRole;
-    headers["X-User-Id"] = String(currentUser.id || 0);
-  }
-
+  // Strictly rely on verified server-side session cookies (HttpOnly, SameSite=Lax)
   options.headers = headers;
   options.credentials = "same-origin"; // Ensure session cookie is sent
 
@@ -247,69 +242,110 @@ function showAdminTab(tabName) {
 }
 
 // -----------------------------------------------------------------------------
+// UI Utilities & Accessibility
+// -----------------------------------------------------------------------------
+function setBtnLoading(btn, isLoading) {
+  if (!btn) return;
+  if (isLoading) {
+    btn.classList.add("is-loading");
+    btn.disabled = true;
+  } else {
+    btn.classList.remove("is-loading");
+    btn.disabled = false;
+  }
+}
+
+// Global Accessibility: Close active modals on Escape key
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    document.querySelectorAll(".modal.active").forEach(m => {
+      m.classList.remove("active");
+    });
+  }
+});
+
+// -----------------------------------------------------------------------------
 // Authentication Handlers
 // -----------------------------------------------------------------------------
 async function handlePatientAuthSubmit(e) {
   e.preventDefault();
-  const ident = document.getElementById("patientLoginIdent").value.trim();
-  const pass = document.getElementById("patientLoginPassword").value.trim() || "password123";
+  const btn = e.target.querySelector("button[type='submit']");
+  setBtnLoading(btn, true);
+  try {
+    const ident = document.getElementById("patientLoginIdent").value.trim();
+    const pass = document.getElementById("patientLoginPassword").value.trim() || "password123";
 
-  const res = await apiRequest("/api/auth/login", {
-    method: "POST",
-    body: JSON.stringify({ role: "Patient", identifier: ident, password: pass })
-  });
+    const res = await apiRequest("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ role: "Patient", identifier: ident, password: pass })
+    });
 
-  if (res.ok && res.data.success) {
-    currentUser = res.data.user;
-    currentRole = "Patient";
-    if (res.data.csrf_token) csrfToken = res.data.csrf_token;
-    updateAuthUI();
-    showToast(`Welcome back, ${currentUser.name}!`, "success");
-    loadNotifications();
-  } else {
-    showToast(res.data.error || "Authentication failed", "error");
+    if (res.ok && res.data.success) {
+      currentUser = res.data.user;
+      currentRole = "Patient";
+      if (res.data.csrf_token) csrfToken = res.data.csrf_token;
+      updateAuthUI();
+      showToast(`Welcome back, ${currentUser.name}!`, "success");
+      loadNotifications();
+    } else {
+      showToast(res.data.error || "Authentication failed", "error");
+    }
+  } finally {
+    setBtnLoading(btn, false);
   }
 }
 
 async function handleDoctorAuthSubmit(e) {
   e.preventDefault();
-  const ident = document.getElementById("doctorLoginIdent").value.trim();
-  const pass = document.getElementById("doctorLoginPassword").value.trim() || "password123";
+  const btn = e.target.querySelector("button[type='submit']");
+  setBtnLoading(btn, true);
+  try {
+    const ident = document.getElementById("doctorLoginIdent").value.trim();
+    const pass = document.getElementById("doctorLoginPassword").value.trim() || "password123";
 
-  const res = await apiRequest("/api/auth/login", {
-    method: "POST",
-    body: JSON.stringify({ role: "Doctor", identifier: ident, password: pass })
-  });
+    const res = await apiRequest("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ role: "Doctor", identifier: ident, password: pass })
+    });
 
-  if (res.ok && res.data.success) {
-    currentUser = res.data.user;
-    currentRole = "Doctor";
-    if (res.data.csrf_token) csrfToken = res.data.csrf_token;
-    updateAuthUI();
-    showToast(`Welcome, Dr. ${currentUser.name}!`, "success");
-    loadNotifications();
-  } else {
-    showToast(res.data.error || "Authentication failed", "error");
+    if (res.ok && res.data.success) {
+      currentUser = res.data.user;
+      currentRole = "Doctor";
+      if (res.data.csrf_token) csrfToken = res.data.csrf_token;
+      updateAuthUI();
+      showToast(`Welcome, Dr. ${currentUser.name}!`, "success");
+      loadNotifications();
+    } else {
+      showToast(res.data.error || "Authentication failed", "error");
+    }
+  } finally {
+    setBtnLoading(btn, false);
   }
 }
 
 async function handleAdminAuthSubmit(e) {
   e.preventDefault();
-  const pass = document.getElementById("adminPasswordInput").value.trim();
+  const btn = e.target.querySelector("button[type='submit']");
+  setBtnLoading(btn, true);
+  try {
+    const pass = document.getElementById("adminPasswordInput").value.trim();
 
-  const res = await apiRequest("/api/auth/login", {
-    method: "POST",
-    body: JSON.stringify({ role: "Admin", identifier: "admin", password: pass })
-  });
+    const res = await apiRequest("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ role: "Admin", identifier: "admin", password: pass })
+    });
 
-  if (res.ok && res.data.success) {
-    currentUser = res.data.user;
-    currentRole = "Admin";
-    if (res.data.csrf_token) csrfToken = res.data.csrf_token;
-    updateAuthUI();
-    showToast("Hospital Administrator authenticated.", "success");
-  } else {
-    showToast(res.data.error || "Invalid administrator credentials", "error");
+    if (res.ok && res.data.success) {
+      currentUser = res.data.user;
+      currentRole = "Admin";
+      if (res.data.csrf_token) csrfToken = res.data.csrf_token;
+      updateAuthUI();
+      showToast("Hospital Administrator authenticated.", "success");
+    } else {
+      showToast(res.data.error || "Invalid administrator credentials", "error");
+    }
+  } finally {
+    setBtnLoading(btn, false);
   }
 }
 
@@ -438,7 +474,9 @@ async function loadSystemSummary() {
 // -----------------------------------------------------------------------------
 async function loadPatientDashboard() {
   if (!currentUser) return;
-  document.getElementById("patientGreeting").textContent = `Welcome back, ${currentUser.name}`;
+  const hr = new Date().getHours();
+  const greeting = hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening";
+  document.getElementById("patientGreeting").textContent = `${greeting}, ${currentUser.name}`;
 
   // Fetch patient appointments
   const res = await apiRequest(`/api/appointments?patient_id=${currentUser.id}`);
@@ -904,7 +942,7 @@ async function openClinicalSummaryModal(apptId) {
       </p>
 
       <div class="doc-section-title">Prescription & Medication Orders</div>
-      <div style="background:#f8fafc; border:1px solid #e2e8f0; padding:1rem; border-radius:6px; font-family:monospace; margin-bottom:1rem;">
+      <div style="background:var(--background); border:1px solid var(--border); padding:1rem; border-radius:6px; font-family:monospace; margin-bottom:1rem;">
         ${escapeHtml(a.prescription || "None recorded.")}
       </div>
 
@@ -950,7 +988,7 @@ async function loadPatientPrescriptions() {
         </div>
         <div class="rx-field">
           <label>Prescribed Medication</label>
-          <span style="font-family:monospace; background:#f1f5f9; padding:2px 6px; border-radius:4px;">${escapeHtml(p.prescription)}</span>
+          <span style="font-family:monospace; background:var(--accent-soft); padding:2px 6px; border-radius:4px;">${escapeHtml(p.prescription)}</span>
         </div>
         ${p.recommendations ? `
           <div class="rx-field">
@@ -1119,8 +1157,11 @@ function startBookingWithDoctor(docId) {
 // -----------------------------------------------------------------------------
 async function loadDoctorDashboard() {
   if (!currentUser) return;
-  document.getElementById("doctorGreeting").textContent = `Welcome, ${currentUser.name}`;
-  document.getElementById("doctorSpecialtySubtitle").textContent = `${currentUser.specialization} &bull; Clinical Consultation Console`;
+  const hr = new Date().getHours();
+  const greeting = hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening";
+  const docName = currentUser.name.startsWith("Dr.") ? currentUser.name : `Dr. ${currentUser.name}`;
+  document.getElementById("doctorGreeting").textContent = `${greeting}, ${docName}`;
+  document.getElementById("doctorSpecialtySubtitle").textContent = "Today's Clinical Queue";
 
   const res = await apiRequest(`/api/appointments?doctor_id=${currentUser.id}`);
   if (res.ok && Array.isArray(res.data)) {
@@ -1419,7 +1460,7 @@ async function loadAdminOverview() {
     const docContainer = document.getElementById("adminDoctorWorkloadList");
     if (s.doctor_workload && s.doctor_workload.length > 0) {
       docContainer.innerHTML = s.doctor_workload.map(d => `
-        <div class="flex-between mb-2 pb-2" style="border-bottom:1px solid #edf2f7;">
+        <div class="flex-between mb-2 pb-2" style="border-bottom:1px solid var(--border);">
           <div>
             <strong>${escapeHtml(d.name)}</strong>
             <span style="font-size:0.75rem; color:var(--text-secondary); display:block;">${escapeHtml(d.specialization)}</span>

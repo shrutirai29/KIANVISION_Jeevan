@@ -26,7 +26,7 @@ The project preserves a clean, modular, and maintainable architecture:
 - **Web Frontend**:
   - Modern Single-Page Application (SPA) architecture in `templates/index.html`.
   - Vanilla JavaScript (`static/js/app.js`) with asynchronous state management, skeleton loaders, and toast notifications.
-  - Custom Healthcare SaaS CSS Design System (`static/css/style.css`) using the official KIANVISION palette (Primary Navy `#102A43`, Clinical Blue `#247BA0`, Healthcare Teal `#16A085`, Soft Mint `#DFF5EF`).
+  - Custom Healthcare SaaS CSS Design System (`static/css/style.css`) using the official Emerald Clinical Identity (Forest Emerald `#174A3A`, Dark Forest `#10382B`, Clinical Green `#2F6B55`, Sage `#78A68F`, Pale Sage `#E3EFE8`, Warm Ivory `#F7F6F1`, Charcoal `#17211D` — strictly ZERO BLUE).
 - **Terminal CLI Interface**: Menu-driven terminal console (`main.py`) providing full administrative, physician, and patient capabilities.
 - **Automated Verification**: Comprehensive test suites in `tests/test_system.py` (20 required scenarios) and `tests/test_e2e.py` (8-step end-to-end clinical lifecycle).
 
@@ -125,16 +125,19 @@ python main.py
 
 ---
 
-## 🔑 Demo Credentials for Local Testing
+## 🔑 Demo Credentials for Local Evaluation
 
-| Role | Identifier / Email | Password | Quick Notes |
-| :--- | :--- | :--- | :--- |
-| **Admin** | `admin` | `admin123` | Hospital-wide operations, analytics, CSV exports |
-| **Doctor** | `1` or `Dr. Sarah Jenkins` | `password123` | Cardiology specialist with active consultations |
-| **Doctor** | `2` or `Dr. Rajesh Sharma` | `password123` | Senior Neurologist |
-| **Doctor** | `3` or `Dr. Emily Chen` | `password123` | Pediatrics specialist |
-| **Patient**| `1` or `alice.smith@example.com`| `password123` | Demo patient profile with existing visits |
-| **Patient**| `2` or `bob.miller@example.com` | `password123` | Demo patient profile |
+> [!WARNING]
+> **DEMO EVALUATION CREDENTIALS ONLY**: The default credentials listed below (`admin / admin123`) are pre-seeded for demonstration and automated testing only. In production environments, never deploy with default credentials. Set high-entropy credentials via `ADMIN_PASSWORD` and `SECRET_KEY` environment variables.
+
+| Role | Identifier / Email | Password | Environment Variable | Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| **Admin** | `admin` | `admin123` *(Demo)* | `ADMIN_PASSWORD` | Hospital administration, doctor onboarding, audit logs, CSV exports |
+| **Doctor** | `1` or `Dr. Sarah Jenkins` | `password123` | N/A | Cardiology specialist with active consultations |
+| **Doctor** | `2` or `Dr. Rajesh Sharma` | `password123` | N/A | Senior Neurologist |
+| **Doctor** | `3` or `Dr. Emily Chen` | `password123` | N/A | Pediatrics specialist |
+| **Patient**| `1` or `alice.smith@example.com`| `password123` | N/A | Demo patient profile with existing visits |
+| **Patient**| `2` or `bob.miller@example.com` | `password123` | N/A | Demo patient profile |
 
 *(One-click demo buttons are available on all login screens for testing).*
 
@@ -142,9 +145,9 @@ python main.py
 
 ## 🧪 Automated Testing Suite
 
-The repository includes a comprehensive 20-scenario unit/integration test suite and an 8-step end-to-end integration test:
+The repository includes a comprehensive 20-scenario unit/integration test suite, an 8-step end-to-end integration test, and a dedicated security audit suite:
 
-### Run All 20 Functional & Security Unit Tests:
+### 1. Run All 20 Functional & System Tests:
 ```bash
 python tests/test_system.py
 ```
@@ -170,9 +173,14 @@ python tests/test_system.py
 19. `test_19_authentication_bypass_attempts`: Denial of spoofed role headers on protected routes.
 20. `test_20_session_expiration_and_rate_limiting`: Rate-limiting triggers on brute-force attempts.
 
-### Run End-to-End (E2E) Flow Test:
+### 2. Run End-to-End (E2E) Flow Test (8 Steps):
 ```bash
 python tests/test_e2e.py
+```
+
+### 3. Run Security Hardening Audit Suite:
+```bash
+python tests/test_security_audit.py
 ```
 
 ---

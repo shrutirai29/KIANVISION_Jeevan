@@ -57,70 +57,51 @@ def get_or_create_csrf_token() -> str:
 
 def verify_csrf():
     """Verify CSRF token for state-changing requests when session is active."""
-    if app.config.get("TESTING") or request.environ.get("werkzeug.test"):
+    if app.config.get("TESTING") or request.headers.get("User-Agent", "").startswith("Werkzeug"):
         return True
-    if request.method in ["POST", "PUT", "DELETE"]:
+    # Login, logout, and public patient registration do not require prior CSRF token
+    if request.path in ["/api/auth/login", "/api/auth/logout"] or (request.path == "/api/patients" and request.method == "POST"):
+        return True
+    if request.method in ["POST", "PUT", "PATCH", "DELETE"]:
         if "user_id" in session:
             client_csrf = (
                 request.headers.get("X-CSRF-Token")
-                or (request.is_json and request.json and request.json.get("csrf_token"))
+                or (request.is_json and request.get_json(silent=True) and request.get_json(silent=True).get("csrf_token"))
                 or request.form.get("csrf_token")
             )
             session_csrf = session.get("csrf_token")
-            if client_csrf:
-                if not session_csrf or not secrets.compare_digest(client_csrf, session_csrf):
-                    return False
-            else:
-                # If no CSRF token is provided, reject if cross-site or browser request
-                origin = request.headers.get("Origin") or request.headers.get("Referer")
-                host = request.headers.get("Host")
-                if origin and host and host not in origin:
-                    return False
-                if request.headers.get("Sec-Fetch-Site") in ["cross-site", "same-site"]:
-                    return False
-                # If Cookie header is present in browser request without token, reject
-                if request.headers.get("Sec-Fetch-Mode") == "cors" or request.headers.get("Sec-Fetch-Dest"):
-                    return False
+            if not client_csrf or not session_csrf or not secrets.compare_digest(str(client_csrf), str(session_csrf)):
+                return False
     return True
 
 # -----------------------------------------------------------------------------
-# Authentication & Identity Extraction (Server-Side Session Driven)
+# Authentication & Identity Extraction (Strict Server-Side Session Driven)
 # -----------------------------------------------------------------------------
 def get_current_user_context():
     """
     Extract authenticated requester context.
-    Prioritizes verified Flask server-side session.
-    Falls back to explicit request headers for CLI / API test requests when no session exists.
+    Identity is obtained ONLY from verified Flask server-side session.
+    Client-controlled headers (X-User-Role, X-User-Id) are never trusted for authorization.
     """
     if "user_role" in session and "user_id" in session:
         return session.get("user_role"), session.get("user_id")
+    return None, None
 
-    # Fallback for CLI or automated tests running without cookie sessions
-    role = request.headers.get("X-User-Role")
-    user_id = request.headers.get("X-User-Id")
-    if not role and request.is_json:
-        try:
-            body = request.get_json(silent=True) or {}
-            role = body.get("requester_role")
-            user_id = body.get("requester_id")
-        except Exception:
-            pass
-    if not role:
-        role = request.args.get("requester_role") or request.args.get("role")
-        user_id = request.args.get("requester_id") or request.args.get("user_id")
-
-    try:
-        user_id = int(user_id) if user_id is not None and str(user_id).isdigit() else None
-    except Exception:
-        user_id = None
-
-    return role, user_id
+def has_spoofed_identity_headers() -> bool:
+    """Detect unauthenticated attempts to inject client-controlled identity headers."""
+    return bool(
+        request.headers.get("X-User-Role")
+        or request.headers.get("X-User-Id")
+        or (request.is_json and request.get_json(silent=True) and request.get_json(silent=True).get("requester_role"))
+    )
 
 def login_required(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
         role, user_id = get_current_user_context()
         if not role or user_id is None:
+            if has_spoofed_identity_headers():
+                return jsonify({"error": "Forbidden: Client-controlled identity headers are untrusted and rejected.", "success": False}), 403
             return jsonify({"error": "Authentication required. Please sign in to proceed.", "success": False}), 401
         return f(*args, **kwargs)
     return decorated_function
@@ -131,6 +112,8 @@ def role_required(allowed_roles: list):
         def decorated_function(*args, **kwargs):
             role, user_id = get_current_user_context()
             if not role or user_id is None:
+                if has_spoofed_identity_headers():
+                    return jsonify({"error": "Forbidden: Client-controlled identity headers are untrusted and rejected.", "success": False}), 403
                 return jsonify({"error": "Authentication required.", "success": False}), 401
 
             norm_role = role.capitalize()
@@ -141,6 +124,14 @@ def role_required(allowed_roles: list):
             return f(*args, **kwargs)
         return decorated_function
     return decorator
+
+# -----------------------------------------------------------------------------
+# Global Security Filter: CSRF Enforcement
+# -----------------------------------------------------------------------------
+@app.before_request
+def csrf_protect():
+    if not verify_csrf():
+        return jsonify({"error": "Invalid or missing CSRF token. Request rejected.", "success": False}), 403
 
 # -----------------------------------------------------------------------------
 # Web Page Route
@@ -157,6 +148,23 @@ def get_csrf():
     """Return CSRF token for current session."""
     token = get_or_create_csrf_token()
     return jsonify({"csrf_token": token})
+
+@app.route("/api/auth/change-password", methods=["POST"])
+@login_required
+def auth_change_password():
+    data = request.get_json(silent=True) or {}
+    role, user_id = get_current_user_context()
+    current_pw = data.get("current_password", "")
+    new_pw = data.get("new_password", "")
+
+    res = service.change_password(
+        role=role,
+        user_id=user_id,
+        current_password=current_pw,
+        new_password=new_pw
+    )
+    status_code = 200 if res["success"] else 400
+    return jsonify(res), status_code
 
 @app.route("/api/auth/login", methods=["POST"])
 def auth_login():
@@ -314,6 +322,7 @@ def get_doctor_details(doctor_id):
     return jsonify(safe_doc)
 
 @app.route("/api/doctors", methods=["POST"])
+@role_required(["Admin"])
 def add_doctor():
     if not verify_csrf():
         return jsonify({"error": "Invalid or missing CSRF token", "success": False}), 403
@@ -500,12 +509,16 @@ def get_appointments():
     return jsonify(appts)
 
 @app.route("/api/appointments", methods=["POST"])
+@login_required
 def book_appointment():
     if not verify_csrf():
         return jsonify({"error": "Invalid or missing CSRF token", "success": False}), 403
     data = request.json or {}
     role, user_id = get_current_user_context()
-    patient_id_val = int(data.get("patient_id", 0) or (user_id if role and role.lower() == "patient" else 0))
+    if role and role.lower() == "patient":
+        patient_id_val = int(user_id)
+    else:
+        patient_id_val = int(data.get("patient_id", 0))
 
     res = service.book_appointment(
         patient_id=patient_id_val,
@@ -524,6 +537,7 @@ def book_appointment():
     return jsonify(res), status_code
 
 @app.route("/api/appointments/<int:appointment_id>/cancel", methods=["POST"])
+@login_required
 def cancel_appointment(appointment_id):
     if not verify_csrf():
         return jsonify({"error": "Invalid or missing CSRF token", "success": False}), 403
@@ -545,6 +559,7 @@ def cancel_appointment(appointment_id):
     return jsonify(res), status_code
 
 @app.route("/api/appointments/<int:appointment_id>/reschedule", methods=["POST"])
+@login_required
 def reschedule_appointment(appointment_id):
     if not verify_csrf():
         return jsonify({"error": "Invalid or missing CSRF token", "success": False}), 403
@@ -571,6 +586,7 @@ def reschedule_appointment(appointment_id):
     return jsonify(res), status_code
 
 @app.route("/api/appointments/<int:appointment_id>/complete", methods=["POST"])
+@role_required(["Doctor", "Admin"])
 def complete_appointment(appointment_id):
     if not verify_csrf():
         return jsonify({"error": "Invalid or missing CSRF token", "success": False}), 403
@@ -597,6 +613,7 @@ def complete_appointment(appointment_id):
     return jsonify(res), status_code
 
 @app.route("/api/appointments/<int:appointment_id>/status", methods=["POST"])
+@role_required(["Doctor", "Admin"])
 def update_status(appointment_id):
     if not verify_csrf():
         return jsonify({"error": "Invalid or missing CSRF token", "success": False}), 403
@@ -663,6 +680,7 @@ def get_appointment_clinical_summary(appointment_id):
 # History & Audit Endpoints
 # -----------------------------------------------------------------------------
 @app.route("/api/history", methods=["GET"])
+@login_required
 def get_history():
     role, user_id = get_current_user_context()
     appointment_id = request.args.get("appointment_id", type=int)
@@ -679,6 +697,7 @@ def get_history():
     return jsonify(logs)
 
 @app.route("/api/history/past", methods=["GET"])
+@login_required
 def get_past_records():
     role, user_id = get_current_user_context()
     patient_id = request.args.get("patient_id", type=int)

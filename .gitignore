@@ -46,3 +46,9 @@ tests/*.db
 
 # Logs
 *.log
+
+# Secrets & Environment Variables (NEVER commit live secrets)
+.env
+.env.*
+!.env.example
+

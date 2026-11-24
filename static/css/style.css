@@ -103,6 +103,12 @@ a {
   text-decoration: none;
 }
 
+/* Accessibility Focus Ring (Strictly NO BLUE) */
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
 /* Top App Header */
 .app-header {
   height: var(--header-height);
@@ -811,6 +817,36 @@ a {
   cursor: not-allowed;
 }
 
+/* Button Loading State & Spinner */
+.btn.is-loading {
+  position: relative;
+  pointer-events: none;
+  color: transparent !important;
+}
+
+.btn.is-loading::after {
+  content: "";
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  top: calc(50% - 9px);
+  left: calc(50% - 9px);
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: btnSpinner 0.6s linear infinite;
+}
+
+.btn-outline.is-loading::after,
+.btn-outline-sm.is-loading::after {
+  border: 2px solid rgba(23, 74, 58, 0.2);
+  border-top-color: var(--primary);
+}
+
+@keyframes btnSpinner {
+  to { transform: rotate(360deg); }
+}
+
 /* Forms & Inputs */
 .form-group {
   margin-bottom: 1.15rem;
@@ -1432,6 +1468,36 @@ a {
   margin-bottom: 1.5rem;
 }
 
+.auth-tagline {
+  font-size: 0.95rem;
+  color: var(--primary);
+  font-weight: 600;
+  margin-top: 0.15rem;
+  margin-bottom: 1.5rem;
+}
+
+/* Polished Healthcare Empty States */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem 1.5rem;
+  text-align: center;
+  background: #FCFBF7;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+  margin: 0.75rem 0;
+}
+
+.empty-state i {
+  font-size: 2rem;
+  color: var(--accent);
+  margin-bottom: 0.75rem;
+}
+
 .form-actions-stacked {
   display: flex;
   flex-direction: column;
@@ -1603,6 +1669,7 @@ a {
     bottom: 0;
     transition: left 0.3s ease;
     box-shadow: var(--shadow-lg);
+    z-index: 999;
   }
   .app-sidebar.mobile-open {
     left: 0;
@@ -1613,6 +1680,37 @@ a {
   .booking-layout, .two-col-grid {
     flex-direction: column;
     display: flex;
+  }
+}
+
+@media (max-width: 768px) {
+  .metrics-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.85rem;
+  }
+  .modal-dialog {
+    width: 95%;
+    max-width: 95%;
+    margin: 1.5rem auto;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .banner-cta {
+    margin-top: 1rem;
+    width: 100%;
+  }
+  .banner-cta .btn {
+    width: 100%;
+  }
+  .table-responsive {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .export-actions {
+    flex-direction: column;
+    gap: 0.5rem;
   }
 }
 
@@ -1636,5 +1734,20 @@ a {
   .appt-actions {
     width: 100%;
     justify-content: flex-end;
+  }
+}
+
+@media (max-width: 480px) {
+  .metrics-grid {
+    grid-template-columns: 1fr;
+  }
+  .header-content {
+    padding: 0 0.75rem;
+  }
+  .btn-logout {
+    padding: 0.35rem 0.5rem;
+  }
+  .auth-card-inner {
+    padding: 1.5rem 1rem;
   }
 }
