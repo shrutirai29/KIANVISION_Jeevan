@@ -45,9 +45,11 @@ def run_e2e_flow():
 
     print("\n=== STEP 4: BOOK APPOINTMENT ===")
     import time
-    offset = 12 + int(time.time() % 50)
+    offset = 15 + int(time.time() % 30)
     target_date = (date.today() + timedelta(days=offset)).strftime("%Y-%m-%d")
-    target_slot = "02:00 PM"
+    res_slots = client.get(f"/api/doctors/{d_id}/slots?date={target_date}")
+    avail_slots = [s["slot"] for s in res_slots.get_json().get("slots", []) if s.get("available")]
+    target_slot = avail_slots[0] if avail_slots else "02:00 PM"
 
     book_payload = {
         "patient_id": p_id,
