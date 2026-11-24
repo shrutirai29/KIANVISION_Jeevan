@@ -1,11 +1,12 @@
 import sqlite3
 import os
 from datetime import datetime, date
+from werkzeug.security import generate_password_hash
 
 DEFAULT_DB_PATH = os.path.join(os.path.dirname(__file__), "healthcare.db")
 
 def get_connection(db_path: str = DEFAULT_DB_PATH):
-    conn = sqlite3.connect(db_path)
+    conn = sqlite3.connect(db_path, timeout=10.0)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON;")
     return conn
@@ -13,25 +14,81 @@ def get_connection(db_path: str = DEFAULT_DB_PATH):
 def migrate_db(conn):
     """Safely apply schema migrations without data loss for existing databases."""
     cursor = conn.cursor()
-    # Check appointments table columns
-    cursor.execute("PRAGMA table_info(appointments);")
-    cols = {row["name"] for row in cursor.fetchall()}
     
-    if "diagnosis" not in cols:
+    # 1. Check appointments table columns
+    cursor.execute("PRAGMA table_info(appointments);")
+    appts_cols = {row["name"] for row in cursor.fetchall()}
+    if "diagnosis" not in appts_cols:
         cursor.execute("ALTER TABLE appointments ADD COLUMN diagnosis TEXT DEFAULT '';")
-    if "prescription" not in cols:
+    if "prescription" not in appts_cols:
         cursor.execute("ALTER TABLE appointments ADD COLUMN prescription TEXT DEFAULT '';")
-    if "recommendations" not in cols:
+    if "recommendations" not in appts_cols:
         cursor.execute("ALTER TABLE appointments ADD COLUMN recommendations TEXT DEFAULT '';")
-    if "cancellation_reason" not in cols:
+    if "cancellation_reason" not in appts_cols:
         cursor.execute("ALTER TABLE appointments ADD COLUMN cancellation_reason TEXT DEFAULT '';")
 
-    # Check appointment_history table columns
+    # 2. Check appointment_history table columns
     cursor.execute("PRAGMA table_info(appointment_history);")
     hist_cols = {row["name"] for row in cursor.fetchall()}
     if "role" not in hist_cols:
         cursor.execute("ALTER TABLE appointment_history ADD COLUMN role TEXT DEFAULT '';")
 
+    # 3. Check patients table columns
+    cursor.execute("PRAGMA table_info(patients);")
+    pat_cols = {row["name"] for row in cursor.fetchall()}
+    if "password_hash" not in pat_cols:
+        cursor.execute("ALTER TABLE patients ADD COLUMN password_hash TEXT DEFAULT '';")
+    if "status" not in pat_cols:
+        cursor.execute("ALTER TABLE patients ADD COLUMN status TEXT DEFAULT 'Active';")
+    if "updated_at" not in pat_cols:
+        cursor.execute("ALTER TABLE patients ADD COLUMN updated_at TEXT DEFAULT '';")
+
+    # 4. Check doctors table columns
+    cursor.execute("PRAGMA table_info(doctors);")
+    doc_cols = {row["name"] for row in cursor.fetchall()}
+    if "password_hash" not in doc_cols:
+        cursor.execute("ALTER TABLE doctors ADD COLUMN password_hash TEXT DEFAULT '';")
+    if "qualifications" not in doc_cols:
+        cursor.execute("ALTER TABLE doctors ADD COLUMN qualifications TEXT DEFAULT 'MD, MBBS';")
+    if "bio" not in doc_cols:
+        cursor.execute("ALTER TABLE doctors ADD COLUMN bio TEXT DEFAULT '';")
+    if "certifications" not in doc_cols:
+        cursor.execute("ALTER TABLE doctors ADD COLUMN certifications TEXT DEFAULT '';")
+    if "is_active" not in doc_cols:
+        cursor.execute("ALTER TABLE doctors ADD COLUMN is_active INTEGER DEFAULT 1;")
+    if "working_hours_start" not in doc_cols:
+        cursor.execute("ALTER TABLE doctors ADD COLUMN working_hours_start TEXT DEFAULT '09:00 AM';")
+    if "working_hours_end" not in doc_cols:
+        cursor.execute("ALTER TABLE doctors ADD COLUMN working_hours_end TEXT DEFAULT '05:00 PM';")
+    if "slot_duration_mins" not in doc_cols:
+        cursor.execute("ALTER TABLE doctors ADD COLUMN slot_duration_mins INTEGER DEFAULT 60;")
+    if "avatar_url" not in doc_cols:
+        cursor.execute("ALTER TABLE doctors ADD COLUMN avatar_url TEXT DEFAULT '';")
+
+    # 5. Create notifications table if not exists
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS notifications (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        recipient_role TEXT NOT NULL,
+        recipient_id INTEGER NOT NULL,
+        title TEXT NOT NULL,
+        message TEXT NOT NULL,
+        type TEXT NOT NULL,
+        is_read INTEGER DEFAULT 0,
+        created_at TEXT NOT NULL
+    );
+    """)
+
+    # 6. Create indexes for performance and concurrent conflict protection
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_appts_doc_slot ON appointments(doctor_id, appointment_date, time_slot);")
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_appts_pat_slot ON appointments(patient_id, appointment_date, time_slot);")
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_notif_recipient ON notifications(recipient_role, recipient_id, is_read);")
+
+    # Populate default passwords if empty for existing demo records
+    default_hash = generate_password_hash("password123")
+    cursor.execute("UPDATE patients SET password_hash = ? WHERE password_hash IS NULL OR password_hash = ''", (default_hash,))
+    cursor.execute("UPDATE doctors SET password_hash = ? WHERE password_hash IS NULL OR password_hash = ''", (default_hash,))
+    
     conn.commit()
 
 def init_db(db_path: str = DEFAULT_DB_PATH, seed: bool = True):
@@ -46,7 +103,10 @@ def init_db(db_path: str = DEFAULT_DB_PATH, seed: bool = True):
         phone TEXT NOT NULL,
         age INTEGER NOT NULL,
         gender TEXT NOT NULL,
-        created_at TEXT NOT NULL
+        password_hash TEXT DEFAULT '',
+        status TEXT DEFAULT 'Active',
+        created_at TEXT NOT NULL,
+        updated_at TEXT DEFAULT ''
     );
     """)
 
@@ -57,6 +117,15 @@ def init_db(db_path: str = DEFAULT_DB_PATH, seed: bool = True):
         specialization TEXT NOT NULL,
         experience INTEGER NOT NULL,
         contact TEXT NOT NULL,
+        password_hash TEXT DEFAULT '',
+        qualifications TEXT DEFAULT 'MD, MBBS',
+        bio TEXT DEFAULT '',
+        certifications TEXT DEFAULT '',
+        is_active INTEGER DEFAULT 1,
+        working_hours_start TEXT DEFAULT '09:00 AM',
+        working_hours_end TEXT DEFAULT '05:00 PM',
+        slot_duration_mins INTEGER DEFAULT 60,
+        avatar_url TEXT DEFAULT '',
         created_at TEXT NOT NULL
     );
     """)
@@ -95,6 +164,19 @@ def init_db(db_path: str = DEFAULT_DB_PATH, seed: bool = True):
     );
     """)
 
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS notifications (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        recipient_role TEXT NOT NULL,
+        recipient_id INTEGER NOT NULL,
+        title TEXT NOT NULL,
+        message TEXT NOT NULL,
+        type TEXT NOT NULL,
+        is_read INTEGER DEFAULT 0,
+        created_at TEXT NOT NULL
+    );
+    """)
+
     conn.commit()
 
     # Run column migrations in case tables existed from previous version
@@ -108,39 +190,39 @@ def init_db(db_path: str = DEFAULT_DB_PATH, seed: bool = True):
 def seed_sample_data(conn):
     cursor = conn.cursor()
     cursor.execute("SELECT COUNT(*) as count FROM doctors")
+    default_pw_hash = generate_password_hash("password123")
+    now = datetime.now().isoformat()
+
     if cursor.fetchone()["count"] == 0:
         sample_doctors = [
-            ("Dr. Sarah Jenkins", "Cardiology", 14, "+1-555-0101"),
-            ("Dr. Rajesh Sharma", "Neurology", 18, "+1-555-0102"),
-            ("Dr. Emily Chen", "Pediatrics", 9, "+1-555-0103"),
-            ("Dr. Michael Adams", "Dermatology", 12, "+1-555-0104"),
-            ("Dr. Priya Patel", "General Medicine", 10, "+1-555-0105"),
-            ("Dr. Robert Taylor", "Orthopedics", 16, "+1-555-0106")
+            ("Dr. Sarah Jenkins", "Cardiology", 14, "+1-555-0101", default_pw_hash, "MD, FACC, Harvard Medical", "Board-certified cardiologist specializing in preventive cardiology and coronary artery disease management.", "American Board of Internal Medicine - Cardiology", 1, "09:00 AM", "05:00 PM"),
+            ("Dr. Rajesh Sharma", "Neurology", 18, "+1-555-0102", default_pw_hash, "MD, DM (Neuro), Johns Hopkins", "Senior neurologist with deep expertise in neurodegenerative conditions, migraines, and cognitive disorders.", "American Board of Psychiatry and Neurology", 1, "09:00 AM", "05:00 PM"),
+            ("Dr. Emily Chen", "Pediatrics", 9, "+1-555-0103", default_pw_hash, "MD, FAAP, Stanford University", "Compassionate pediatrician committed to whole-child wellness, developmental milestones, and preventive pediatric health.", "American Board of Pediatrics", 1, "09:00 AM", "05:00 PM"),
+            ("Dr. Michael Adams", "Dermatology", 12, "+1-555-0104", default_pw_hash, "MD, FAAD, Columbia University", "Specialist in medical dermatology, psoriasis management, and clinical skin oncological screenings.", "American Board of Dermatology", 1, "09:00 AM", "05:00 PM"),
+            ("Dr. Priya Patel", "General Medicine", 10, "+1-555-0105", default_pw_hash, "MD, University of Pennsylvania", "Primary care physician focusing on holistic internal medicine, metabolic health, and routine physicals.", "American Board of Internal Medicine", 1, "09:00 AM", "05:00 PM"),
+            ("Dr. Robert Taylor", "Orthopedics", 16, "+1-555-0106", default_pw_hash, "MD, FAAOS, Mayo Clinic", "Orthopedic surgeon specializing in sports injuries, joint preservation, and musculoskeletal rehabilitation.", "American Board of Orthopaedic Surgery", 1, "09:00 AM", "05:00 PM")
         ]
-        now = datetime.now().isoformat()
         cursor.executemany("""
-            INSERT INTO doctors (name, specialization, experience, contact, created_at)
-            VALUES (?, ?, ?, ?, ?)
-        """, [(d[0], d[1], d[2], d[3], now) for d in sample_doctors])
+            INSERT INTO doctors (name, specialization, experience, contact, password_hash, qualifications, bio, certifications, is_active, working_hours_start, working_hours_end, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, [(d[0], d[1], d[2], d[3], d[4], d[5], d[6], d[7], d[8], d[9], d[10], now) for d in sample_doctors])
 
     cursor.execute("SELECT COUNT(*) as count FROM patients")
     if cursor.fetchone()["count"] == 0:
         sample_patients = [
-            ("Alice Smith", "alice.smith@example.com", "+1-555-9001", 29, "Female"),
-            ("Bob Miller", "bob.miller@example.com", "+1-555-9002", 45, "Male"),
-            ("Chloe Garcia", "chloe.g@example.com", "+1-555-9003", 34, "Female"),
-            ("David Kim", "david.kim@example.com", "+1-555-9004", 62, "Male")
+            ("Alice Smith", "alice.smith@example.com", "+1-555-9001", 29, "Female", default_pw_hash, "Active"),
+            ("Bob Miller", "bob.miller@example.com", "+1-555-9002", 45, "Male", default_pw_hash, "Active"),
+            ("Chloe Garcia", "chloe.g@example.com", "+1-555-9003", 34, "Female", default_pw_hash, "Active"),
+            ("David Kim", "david.kim@example.com", "+1-555-9004", 62, "Male", default_pw_hash, "Active")
         ]
-        now = datetime.now().isoformat()
         cursor.executemany("""
-            INSERT INTO patients (name, email, phone, age, gender, created_at)
-            VALUES (?, ?, ?, ?, ?, ?)
-        """, [(p[0], p[1], p[2], p[3], p[4], now) for p in sample_patients])
+            INSERT INTO patients (name, email, phone, age, gender, password_hash, status, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, [(p[0], p[1], p[2], p[3], p[4], p[5], p[6], now, now) for p in sample_patients])
 
     cursor.execute("SELECT COUNT(*) as count FROM appointments")
     if cursor.fetchone()["count"] == 0:
         today = date.today().strftime("%Y-%m-%d")
-        now = datetime.now().isoformat()
         sample_appointments = [
             (1, 1, today, "09:00 AM", "Scheduled", "Routine heart checkup", "", "", "", ""),
             (2, 2, today, "10:00 AM", "Scheduled", "Migraine follow-up", "", "", "", ""),
@@ -169,4 +251,4 @@ def seed_sample_data(conn):
 
 if __name__ == "__main__":
     init_db()
-    print("Database initialized successfully at:", DEFAULT_DB_PATH)
+    print("Database initialized and migrated successfully at:", DEFAULT_DB_PATH)

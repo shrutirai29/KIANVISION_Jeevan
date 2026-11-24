@@ -1,35 +1,69 @@
-// Global State & Auth Context
-let currentRole = "patient";
-let loggedInPatient = null;
-let loggedInDoctor = null;
-let isAdminLoggedIn = false;
+// ==========================================================================
+// KIANVISION HEALTH — Core Frontend Application Logic
+// Care, Connected. Healthcare, Simplified.
+// ==========================================================================
 
-let doctorsList = [];
-let patientsList = [];
-let appointmentsCache = {}; // Cache to safely store appointment objects by ID
+// Application State
+let currentPortal = "patient"; // "patient", "doctor", "admin"
+let currentUser = null;        // Authenticated user object
+let currentRole = null;        // "Patient", "Doctor", "Admin"
+let csrfToken = "";
 
-let patientAppointmentsFilter = "upcoming";
-let doctorAppointmentsFilter = "upcoming";
-let adminAppointmentsFilter = "all";
+let globalDoctors = [];
+let globalPatients = [];
+let globalAppointments = [];
 
-// Headers with Role Context for API requests
-function getAuthHeaders() {
-  const headers = { "Content-Type": "application/json" };
-  if (currentRole === "patient" && loggedInPatient) {
-    headers["X-User-Role"] = "Patient";
-    headers["X-User-Id"] = String(loggedInPatient.id);
-  } else if (currentRole === "doctor" && loggedInDoctor) {
-    headers["X-User-Role"] = "Doctor";
-    headers["X-User-Id"] = String(loggedInDoctor.id);
-  } else if (currentRole === "admin" && isAdminLoggedIn) {
-    headers["X-User-Role"] = "Admin";
-    headers["X-User-Id"] = "0";
+// API Request Wrapper with CSRF and Session Support
+async function apiRequest(endpoint, options = {}) {
+  const headers = options.headers || {};
+  const method = (options.method || "GET").toUpperCase();
+  if (method !== "GET" && method !== "HEAD") {
+    headers["Content-Type"] = "application/json";
   }
-  return headers;
+  if (csrfToken) {
+    headers["X-CSRF-Token"] = csrfToken;
+  }
+
+  // Fallback requester headers if currentUser is active
+  if (currentRole && currentUser) {
+    headers["X-User-Role"] = currentRole;
+    headers["X-User-Id"] = String(currentUser.id || 0);
+  }
+
+  options.headers = headers;
+  options.credentials = "same-origin"; // Ensure session cookie is sent
+
+  try {
+    const res = await fetch(endpoint, options);
+    const contentType = res.headers.get("content-type") || "";
+    if (contentType.includes("application/json")) {
+      const data = await res.json();
+      return { ok: res.ok, status: res.status, data };
+    }
+    const text = await res.text();
+    return { ok: res.ok, status: res.status, data: text };
+  } catch (err) {
+    console.error("API Request Error:", err);
+    return { ok: false, status: 0, data: { error: "Network connection error" } };
+  }
 }
 
-// Initialize on DOM ready
+// Initialize Application on DOM Ready
 document.addEventListener("DOMContentLoaded", async () => {
+  // Fetch CSRF Token
+  const csrfRes = await apiRequest("/api/auth/csrf");
+  if (csrfRes.ok && csrfRes.data.csrf_token) {
+    csrfToken = csrfRes.data.csrf_token;
+  }
+
+  // Check Current Session
+  await checkAuthSession();
+
+  // Load Initial Doctors and System Summary
+  await loadDoctors();
+  await loadSystemSummary();
+
+  // Initialize booking date to today
   const today = new Date().toISOString().split("T")[0];
   const bookDateInput = document.getElementById("bookDate");
   if (bookDateInput) {
@@ -41,1101 +75,1646 @@ document.addEventListener("DOMContentLoaded", async () => {
     rescheduleDateInput.min = today;
   }
 
-  // Restore session from localStorage if available
-  try {
-    const savedPatient = localStorage.getItem("hms_patient");
-    if (savedPatient) loggedInPatient = JSON.parse(savedPatient);
+  // Populate Demo Quick-Pick Buttons
+  renderDemoQuickPicks();
 
-    const savedDoctor = localStorage.getItem("hms_doctor");
-    if (savedDoctor) loggedInDoctor = JSON.parse(savedDoctor);
-
-    const savedAdmin = localStorage.getItem("hms_admin");
-    if (savedAdmin === "true") isAdminLoggedIn = true;
-  } catch (e) {}
-
-  await refreshAllData();
+  // Set up periodic notifications check (every 30 seconds)
+  setInterval(() => {
+    if (currentUser) {
+      loadNotifications();
+    }
+  }, 30000);
 });
 
-// Refresh global data
-async function refreshAllData() {
-  await loadSummaryStats();
-  await loadDoctors();
-  await loadPatients();
-  updateAuthViews();
-}
+// -----------------------------------------------------------------------------
+// Authentication & Session Management
+// -----------------------------------------------------------------------------
+async function checkAuthSession() {
+  const res = await apiRequest("/api/auth/me");
+  if (res.ok && res.data.authenticated) {
+    currentUser = res.data.user;
+    currentRole = res.data.role;
+    if (res.data.csrf_token) csrfToken = res.data.csrf_token;
+    updateAuthUI();
 
-// ============================================================================
-// ROLE SWITCHING & AUTH VIEWS
-// ============================================================================
-function switchRole(role) {
-  currentRole = role;
-  document.querySelectorAll(".nav-pill").forEach(btn => btn.classList.remove("active"));
-  document.querySelectorAll(".role-section").forEach(sec => sec.classList.remove("active-section"));
-
-  const activeBtn = Array.from(document.querySelectorAll(".nav-pill")).find(b => b.innerText.toLowerCase().includes(role));
-  if (activeBtn) activeBtn.classList.add("active");
-
-  const targetSection = document.getElementById(`role-${role}`);
-  if (targetSection) targetSection.classList.add("active-section");
-
-  updateAuthViews();
-}
-
-function updateAuthViews() {
-  // 1. Patient Portal View State
-  const pLoggedOut = document.getElementById("patientLoggedOutView");
-  const pLoggedIn = document.getElementById("patientLoggedInView");
-  if (loggedInPatient) {
-    if (pLoggedOut) pLoggedOut.style.display = "none";
-    if (pLoggedIn) pLoggedIn.style.display = "block";
-    updatePatientProfileCard();
-    loadPatientAppointments();
+    // Auto-navigate to user's portal
+    const targetPortal = currentRole.toLowerCase();
+    switchPortal(targetPortal);
+    loadNotifications();
   } else {
-    if (pLoggedOut) pLoggedOut.style.display = "block";
-    if (pLoggedIn) pLoggedIn.style.display = "none";
-    renderPatientQuickPicks();
-  }
-
-  // 2. Doctor Portal View State
-  const dLoggedOut = document.getElementById("doctorLoggedOutView");
-  const dLoggedIn = document.getElementById("doctorLoggedInView");
-  if (loggedInDoctor) {
-    if (dLoggedOut) dLoggedOut.style.display = "none";
-    if (dLoggedIn) dLoggedIn.style.display = "block";
-    updateDoctorHero();
-    loadDoctorAppointments();
-  } else {
-    if (dLoggedOut) dLoggedOut.style.display = "block";
-    if (dLoggedIn) dLoggedIn.style.display = "none";
-    populateDoctorLoginDropdown();
-  }
-
-  // 3. Admin Portal View State
-  const aLoggedOut = document.getElementById("adminLoggedOutView");
-  const aLoggedIn = document.getElementById("adminLoggedInView");
-  if (isAdminLoggedIn) {
-    if (aLoggedOut) aLoggedOut.style.display = "none";
-    if (aLoggedIn) aLoggedIn.style.display = "block";
-    loadAdminAppointments();
-    loadAdminDoctorTable();
-    loadAdminPatientTable();
-    loadAdminAuditLogs();
-  } else {
-    if (aLoggedOut) aLoggedOut.style.display = "block";
-    if (aLoggedIn) aLoggedIn.style.display = "none";
+    currentUser = null;
+    currentRole = null;
+    updateAuthUI();
   }
 }
 
-// ============================================================================
-// AUTHENTICATION HANDLERS
-// ============================================================================
+function updateAuthUI() {
+  const nameEl = document.getElementById("userDisplayName");
+  const roleEl = document.getElementById("userRoleLabel");
+  const avatarEl = document.getElementById("userAvatar");
+  const logoutBtn = document.getElementById("btnLogout");
 
-// Patient Login
-async function handlePatientLogin(e) {
-  e.preventDefault();
-  const ident = document.getElementById("patientLoginInput").value.trim();
-  if (!ident) return;
+  if (currentUser) {
+    nameEl.textContent = currentUser.name || "User";
+    roleEl.textContent = currentRole;
+    avatarEl.textContent = (currentUser.name || "U").charAt(0).toUpperCase();
+    logoutBtn.style.display = "block";
+  } else {
+    nameEl.textContent = "Sign In";
+    roleEl.textContent = "Guest";
+    avatarEl.textContent = "G";
+    logoutBtn.style.display = "none";
+  }
 
-  try {
-    const res = await fetch("/api/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ role: "Patient", identifier: ident })
-    });
-    const data = await res.json();
-    if (data.success) {
-      loggedInPatient = data.user;
-      localStorage.setItem("hms_patient", JSON.stringify(loggedInPatient));
-      showToast(data.message, "success");
-      updateAuthViews();
-    } else {
-      showToast(data.error, "error");
+  // Update portal view visibility based on auth
+  renderPortalViews();
+}
+
+async function handleLogout() {
+  await apiRequest("/api/auth/logout", { method: "POST" });
+  currentUser = null;
+  currentRole = null;
+  updateAuthUI();
+  showToast("You have been signed out.", "info");
+  renderPortalViews();
+}
+
+// -----------------------------------------------------------------------------
+// Portal & Navigation Switching
+// -----------------------------------------------------------------------------
+function switchPortal(portal) {
+  currentPortal = portal;
+
+  // Update center pills
+  document.getElementById("btnRolePatient").classList.toggle("active", portal === "patient");
+  document.getElementById("btnRoleDoctor").classList.toggle("active", portal === "doctor");
+  document.getElementById("btnRoleAdmin").classList.toggle("active", portal === "admin");
+
+  // Update visible sidebar menu
+  document.getElementById("navMenuPatient").style.display = portal === "patient" ? "flex" : "none";
+  document.getElementById("navMenuDoctor").style.display = portal === "doctor" ? "flex" : "none";
+  document.getElementById("navMenuAdmin").style.display = portal === "admin" ? "flex" : "none";
+
+  // Update visible section
+  document.getElementById("portalPatient").style.display = portal === "patient" ? "block" : "none";
+  document.getElementById("portalDoctor").style.display = portal === "doctor" ? "block" : "none";
+  document.getElementById("portalAdmin").style.display = portal === "admin" ? "block" : "none";
+
+  renderPortalViews();
+}
+
+function renderPortalViews() {
+  const isAuthForPortal = currentUser && currentRole && currentRole.toLowerCase() === currentPortal;
+
+  if (currentPortal === "patient") {
+    document.getElementById("patientAuthGate").style.display = isAuthForPortal ? "none" : "block";
+    document.getElementById("patientActiveView").style.display = isAuthForPortal ? "block" : "none";
+    if (isAuthForPortal) {
+      loadPatientDashboard();
     }
-  } catch (err) {
-    showToast("Login connection error.", "error");
+  } else if (currentPortal === "doctor") {
+    document.getElementById("doctorAuthGate").style.display = isAuthForPortal ? "none" : "block";
+    document.getElementById("doctorActiveView").style.display = isAuthForPortal ? "block" : "none";
+    if (isAuthForPortal) {
+      loadDoctorDashboard();
+    }
+  } else if (currentPortal === "admin") {
+    document.getElementById("adminAuthGate").style.display = isAuthForPortal ? "none" : "block";
+    document.getElementById("adminActiveView").style.display = isAuthForPortal ? "block" : "none";
+    if (isAuthForPortal) {
+      loadAdminOverview();
+    }
   }
 }
 
-function patientLogout() {
-  loggedInPatient = null;
-  localStorage.removeItem("hms_patient");
-  showToast("Patient signed out.", "info");
-  updateAuthViews();
+function toggleSidebar() {
+  const sidebar = document.getElementById("appSidebar");
+  sidebar.classList.toggle("mobile-open");
 }
 
-function renderPatientQuickPicks() {
-  const container = document.getElementById("patientQuickPickButtons");
-  if (!container) return;
-  if (!patientsList || patientsList.length === 0) {
-    container.innerHTML = `<span class="empty-hint">No patients registered yet.</span>`;
+// Sub-Tab Switchers
+function showPatientTab(tabName) {
+  const tabs = ["dashboard", "book", "doctors", "appointments", "prescriptions", "history", "profile"];
+  tabs.forEach(t => {
+    const el = document.getElementById("tabPatient" + capitalize(t));
+    if (el) el.classList.toggle("active", t === tabName);
+  });
+  // Update sidebar active link
+  document.querySelectorAll("#navMenuPatient .nav-item").forEach(a => {
+    a.classList.toggle("active", a.getAttribute("href") === `#patient-${tabName}`);
+  });
+
+  if (tabName === "appointments") loadPatientAppointments();
+  if (tabName === "prescriptions") loadPatientPrescriptions();
+  if (tabName === "history") loadPatientHistory();
+  if (tabName === "doctors") renderDoctorDirectory();
+  if (tabName === "book") renderBookingDoctorSelection();
+  if (tabName === "profile") loadPatientProfile();
+}
+
+function showDoctorTab(tabName) {
+  const tabs = ["dashboard", "queue", "appointments", "completed", "schedule", "profile"];
+  tabs.forEach(t => {
+    const el = document.getElementById("tabDoctor" + capitalize(t));
+    if (el) el.classList.toggle("active", t === tabName);
+  });
+  document.querySelectorAll("#navMenuDoctor .nav-item").forEach(a => {
+    a.classList.toggle("active", a.getAttribute("href") === `#doctor-${tabName}`);
+  });
+
+  if (tabName === "queue") loadDoctorQueue();
+  if (tabName === "appointments") loadDoctorAllAppointments();
+  if (tabName === "completed") loadDoctorCompleted();
+  if (tabName === "schedule") loadDoctorSchedule();
+  if (tabName === "profile") loadDoctorProfileForm();
+}
+
+function showAdminTab(tabName) {
+  const tabs = ["overview", "doctors", "patients", "appointments", "analytics", "audit"];
+  tabs.forEach(t => {
+    const el = document.getElementById("tabAdmin" + capitalize(t));
+    if (el) el.classList.toggle("active", t === tabName);
+  });
+  document.querySelectorAll("#navMenuAdmin .nav-item").forEach(a => {
+    a.classList.toggle("active", a.getAttribute("href") === `#admin-${tabName}`);
+  });
+
+  if (tabName === "doctors") loadAdminDoctors();
+  if (tabName === "patients") loadAdminPatients();
+  if (tabName === "appointments") loadAdminAppointments();
+  if (tabName === "analytics") loadAdminAnalytics();
+  if (tabName === "audit") loadAdminAuditLogs();
+}
+
+// -----------------------------------------------------------------------------
+// Authentication Handlers
+// -----------------------------------------------------------------------------
+async function handlePatientAuthSubmit(e) {
+  e.preventDefault();
+  const ident = document.getElementById("patientLoginIdent").value.trim();
+  const pass = document.getElementById("patientLoginPassword").value.trim() || "password123";
+
+  const res = await apiRequest("/api/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ role: "Patient", identifier: ident, password: pass })
+  });
+
+  if (res.ok && res.data.success) {
+    currentUser = res.data.user;
+    currentRole = "Patient";
+    if (res.data.csrf_token) csrfToken = res.data.csrf_token;
+    updateAuthUI();
+    showToast(`Welcome back, ${currentUser.name}!`, "success");
+    loadNotifications();
+  } else {
+    showToast(res.data.error || "Authentication failed", "error");
+  }
+}
+
+async function handleDoctorAuthSubmit(e) {
+  e.preventDefault();
+  const ident = document.getElementById("doctorLoginIdent").value.trim();
+  const pass = document.getElementById("doctorLoginPassword").value.trim() || "password123";
+
+  const res = await apiRequest("/api/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ role: "Doctor", identifier: ident, password: pass })
+  });
+
+  if (res.ok && res.data.success) {
+    currentUser = res.data.user;
+    currentRole = "Doctor";
+    if (res.data.csrf_token) csrfToken = res.data.csrf_token;
+    updateAuthUI();
+    showToast(`Welcome, Dr. ${currentUser.name}!`, "success");
+    loadNotifications();
+  } else {
+    showToast(res.data.error || "Authentication failed", "error");
+  }
+}
+
+async function handleAdminAuthSubmit(e) {
+  e.preventDefault();
+  const pass = document.getElementById("adminPasswordInput").value.trim();
+
+  const res = await apiRequest("/api/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ role: "Admin", identifier: "admin", password: pass })
+  });
+
+  if (res.ok && res.data.success) {
+    currentUser = res.data.user;
+    currentRole = "Admin";
+    if (res.data.csrf_token) csrfToken = res.data.csrf_token;
+    updateAuthUI();
+    showToast("Hospital Administrator authenticated.", "success");
+  } else {
+    showToast(res.data.error || "Invalid administrator credentials", "error");
+  }
+}
+
+function renderDemoQuickPicks() {
+  const patientQuick = document.getElementById("patientQuickSelect");
+  if (patientQuick) {
+    patientQuick.innerHTML = `
+      <button class="quick-chip" onclick="quickLoginPatient('1')">Alice Smith (#1)</button>
+      <button class="quick-chip" onclick="quickLoginPatient('2')">Bob Miller (#2)</button>
+      <button class="quick-chip" onclick="quickLoginPatient('3')">Chloe Garcia (#3)</button>
+    `;
+  }
+
+  const doctorQuick = document.getElementById("doctorQuickSelect");
+  if (doctorQuick) {
+    doctorQuick.innerHTML = `
+      <button class="quick-chip" onclick="quickLoginDoctor('1')">Dr. Sarah Jenkins (Cardiology)</button>
+      <button class="quick-chip" onclick="quickLoginDoctor('2')">Dr. Rajesh Sharma (Neurology)</button>
+      <button class="quick-chip" onclick="quickLoginDoctor('3')">Dr. Emily Chen (Pediatrics)</button>
+    `;
+  }
+}
+
+function quickLoginPatient(id) {
+  document.getElementById("patientLoginIdent").value = id;
+  document.getElementById("patientLoginPassword").value = "password123";
+  document.querySelector("#patientAuthGate form").dispatchEvent(new Event("submit"));
+}
+
+function quickLoginDoctor(id) {
+  document.getElementById("doctorLoginIdent").value = id;
+  document.getElementById("doctorLoginPassword").value = "password123";
+  document.querySelector("#doctorAuthGate form").dispatchEvent(new Event("submit"));
+}
+
+// -----------------------------------------------------------------------------
+// In-App Notifications
+// -----------------------------------------------------------------------------
+async function loadNotifications() {
+  if (!currentUser) return;
+  const res = await apiRequest("/api/notifications");
+  if (res.ok && Array.isArray(res.data)) {
+    renderNotifications(res.data);
+  }
+}
+
+function renderNotifications(notifs) {
+  const badge = document.getElementById("notifBadge");
+  const list = document.getElementById("notificationList");
+  const unreadCount = notifs.filter(n => !n.is_read).length;
+
+  if (unreadCount > 0) {
+    badge.textContent = unreadCount;
+    badge.style.display = "flex";
+  } else {
+    badge.style.display = "none";
+  }
+
+  if (notifs.length === 0) {
+    list.innerHTML = `<div class="empty-notif">No notifications yet.</div>`;
     return;
   }
-  container.innerHTML = patientsList.slice(0, 5).map(p => `
-    <button type="button" class="quick-chip" onclick="quickSelectPatient(${p.id})">
-      <i class="fa-solid fa-user"></i> ${escapeHtml(p.name)} (#${p.id})
-    </button>
+
+  list.innerHTML = notifs.map(n => `
+    <div class="notif-item ${n.is_read ? '' : 'unread'}" onclick="markNotificationRead(${n.id})">
+      <div class="notif-icon"><i class="fa-solid fa-bell"></i></div>
+      <div class="notif-content">
+        <strong>${escapeHtml(n.title)}</strong>
+        <p>${escapeHtml(n.message)}</p>
+        <span class="notif-time">${formatTimestamp(n.created_at)}</span>
+      </div>
+    </div>
   `).join("");
 }
 
-function quickSelectPatient(id) {
-  const p = patientsList.find(x => x.id === id);
-  if (p) {
-    loggedInPatient = p;
-    localStorage.setItem("hms_patient", JSON.stringify(loggedInPatient));
-    showToast(`Signed in as ${p.name}.`, "success");
-    updateAuthViews();
+async function markNotificationRead(id) {
+  await apiRequest(`/api/notifications/${id}/read`, { method: "POST" });
+  loadNotifications();
+}
+
+async function markAllNotificationsAsRead() {
+  await apiRequest("/api/notifications/read-all", { method: "POST" });
+  loadNotifications();
+}
+
+function toggleNotificationDropdown() {
+  const dd = document.getElementById("notificationDropdown");
+  dd.classList.toggle("show");
+}
+
+// Close notification dropdown when clicking outside
+document.addEventListener("click", (e) => {
+  const wrap = document.querySelector(".notification-wrapper");
+  if (wrap && !wrap.contains(e.target)) {
+    document.getElementById("notificationDropdown").classList.remove("show");
+  }
+});
+
+// -----------------------------------------------------------------------------
+// System Summary & Global Data
+// -----------------------------------------------------------------------------
+async function loadDoctors() {
+  const res = await apiRequest("/api/doctors");
+  if (res.ok && Array.isArray(res.data)) {
+    globalDoctors = res.data;
   }
 }
 
-// Doctor Login
-function populateDoctorLoginDropdown() {
-  const dropdown = document.getElementById("doctorLoginDropdown");
-  if (!dropdown) return;
-  dropdown.innerHTML = doctorsList.map(d => `
-    <option value="${d.id}">${d.name} (${d.specialization}) - ID #${d.id}</option>
-  `).join("");
+async function loadSystemSummary() {
+  const res = await apiRequest("/api/summary");
+  if (res.ok && res.data) {
+    const s = res.data;
+    const setVal = (id, val) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = val;
+    };
+    setVal("admStatPatients", s.patients || 0);
+    setVal("admStatDoctors", s.active_doctors || s.doctors || 0);
+    setVal("admStatScheduled", s.scheduled || 0);
+    setVal("admStatCompleted", s.completed || 0);
+  }
 }
 
-async function handleDoctorLogin(e) {
-  e.preventDefault();
-  const docId = document.getElementById("doctorLoginDropdown").value;
-  if (!docId) return;
+// -----------------------------------------------------------------------------
+// PATIENT PORTAL LOGIC
+// -----------------------------------------------------------------------------
+async function loadPatientDashboard() {
+  if (!currentUser) return;
+  document.getElementById("patientGreeting").textContent = `Welcome back, ${currentUser.name}`;
 
-  try {
-    const res = await fetch("/api/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ role: "Doctor", identifier: docId })
-    });
-    const data = await res.json();
-    if (data.success) {
-      loggedInDoctor = data.user;
-      localStorage.setItem("hms_doctor", JSON.stringify(loggedInDoctor));
-      showToast(data.message, "success");
-      updateAuthViews();
-    } else {
-      showToast(data.error, "error");
+  // Fetch patient appointments
+  const res = await apiRequest(`/api/appointments?patient_id=${currentUser.id}`);
+  if (res.ok && Array.isArray(res.data)) {
+    const appts = res.data;
+    const upcoming = appts.filter(a => (a.status === "Scheduled" || a.status === "Rescheduled") && a.appointment_date >= todayStr());
+    const completed = appts.filter(a => a.status === "Completed");
+    const cancelled = appts.filter(a => a.status === "Cancelled");
+
+    document.getElementById("pMetricUpcoming").textContent = upcoming.length;
+    document.getElementById("pMetricCompleted").textContent = completed.length;
+    document.getElementById("pMetricCancelled").textContent = cancelled.length;
+
+    // Fetch prescriptions count
+    const rxRes = await apiRequest("/api/patients/me/prescriptions");
+    if (rxRes.ok && Array.isArray(rxRes.data)) {
+      document.getElementById("pMetricPrescriptions").textContent = rxRes.data.length;
     }
-  } catch (err) {
-    showToast("Doctor login error.", "error");
+
+    // Render Next Visit Hero Card
+    renderNextVisitCard(upcoming[0]);
+
+    // Render Upcoming list on dashboard
+    renderDashboardUpcoming(upcoming);
+
+    // Render Doctors on dashboard
+    renderDashboardDoctors();
   }
 }
 
-function doctorLogout() {
-  loggedInDoctor = null;
-  localStorage.removeItem("hms_doctor");
-  showToast("Doctor signed out.", "info");
-  updateAuthViews();
-}
+function renderNextVisitCard(nextAppt) {
+  const body = document.getElementById("nextVisitBody");
+  const statusBadge = document.getElementById("nextVisitStatus");
 
-// Admin Login
-async function handleAdminLogin(e) {
-  e.preventDefault();
-  const password = document.getElementById("adminPasswordInput").value.trim();
-
-  try {
-    const res = await fetch("/api/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ role: "Admin", password: password })
-    });
-    const data = await res.json();
-    if (data.success) {
-      isAdminLoggedIn = true;
-      localStorage.setItem("hms_admin", "true");
-      document.getElementById("adminPasswordInput").value = "";
-      showToast(data.message, "success");
-      updateAuthViews();
-    } else {
-      showToast(data.error, "error");
-    }
-  } catch (err) {
-    showToast("Admin authentication error.", "error");
-  }
-}
-
-function adminLogout() {
-  isAdminLoggedIn = false;
-  localStorage.removeItem("hms_admin");
-  showToast("Admin console locked.", "info");
-  updateAuthViews();
-}
-
-// ============================================================================
-// SYSTEM STATS
-// ============================================================================
-async function loadSummaryStats() {
-  try {
-    const res = await fetch("/api/summary");
-    const data = await res.json();
-    document.getElementById("statDoctors").innerText = data.doctors || 0;
-    document.getElementById("statPatients").innerText = data.patients || 0;
-    document.getElementById("statScheduled").innerText = (data.scheduled + data.rescheduled) || 0;
-    document.getElementById("statCompleted").innerText = data.completed || 0;
-  } catch (err) {
-    console.error("Error loading stats:", err);
-  }
-}
-
-// ============================================================================
-// DOCTOR DIRECTORY & SEARCH
-// ============================================================================
-async function loadDoctors(searchQuery = "") {
-  try {
-    const url = searchQuery ? `/api/doctors?q=${encodeURIComponent(searchQuery)}` : "/api/doctors";
-    const res = await fetch(url);
-    const data = await res.json();
-    doctorsList = data;
-
-    renderDoctorDirectory(doctorsList);
-    populateDoctorDropdowns(doctorsList);
-  } catch (err) {
-    console.error("Error loading doctors:", err);
-  }
-}
-
-function handleDoctorSearch(query) {
-  loadDoctors(query);
-}
-
-function populateDoctorDropdowns(doctors) {
-  const bookSelect = document.getElementById("bookDoctorSelect");
-  if (bookSelect) {
-    const prevVal = bookSelect.value;
-    bookSelect.innerHTML = '<option value="">-- Choose Doctor --</option>';
-    doctors.forEach(d => {
-      bookSelect.innerHTML += `<option value="${d.id}">${d.name} (${d.specialization})</option>`;
-    });
-    if (prevVal && doctors.some(d => d.id == prevVal)) {
-      bookSelect.value = prevVal;
-    } else if (doctors.length > 0) {
-      bookSelect.value = doctors[0].id;
-    }
-  }
-  loadDoctorSlotsForBooking();
-}
-
-function getSpecialtyBadgeClass(spec) {
-  const s = (spec || "").toLowerCase();
-  if (s.includes("cardio")) return "badge-scheduled";
-  if (s.includes("neuro")) return "badge-completed";
-  if (s.includes("pediat")) return "badge-rescheduled";
-  if (s.includes("derm")) return "badge-cancelled";
-  return "badge-scheduled";
-}
-
-let currentProfileDoctorId = null;
-
-function renderDoctorDirectory(doctors) {
-  const container = document.getElementById("doctorDirectoryGrid");
-  if (!container) return;
-  if (!doctors || doctors.length === 0) {
-    container.innerHTML = '<div class="empty-hint"><i class="fa-solid fa-user-doctor-slash"></i> No doctors found matching your search.</div>';
-    return;
-  }
-
-  container.innerHTML = doctors.map(d => {
-    const specialtyClass = getSpecialtyBadgeClass(d.specialization);
-    return `
-      <div class="doctor-item-card">
-        <div>
-          <div class="doc-card-head">
-            <div class="doc-avatar">
-              <i class="fa-solid fa-user-doctor"></i>
-            </div>
-            <div class="doc-info">
-              <h4>${escapeHtml(d.name)}</h4>
-              <span class="badge ${specialtyClass}">${escapeHtml(d.specialization)}</span>
-            </div>
-          </div>
-          <div class="doc-card-body">
-            <p><i class="fa-solid fa-award text-primary"></i> <strong>Experience:</strong> ${d.experience} Years</p>
-            <p><i class="fa-solid fa-phone text-primary"></i> <strong>Contact:</strong> ${escapeHtml(d.contact)}</p>
-            <p><i class="fa-solid fa-clock text-primary"></i> <strong>Hours:</strong> Mon - Fri, 09:00 - 17:00</p>
-          </div>
-        </div>
-        <div class="doc-card-actions mt-3">
-          <button type="button" class="btn btn-outline-sm" onclick="openDoctorProfileModal(${d.id})">
-            <i class="fa-solid fa-id-card"></i> Profile
-          </button>
-          <button type="button" class="btn btn-primary btn-sm flex-1" onclick="selectDoctorToBook(${d.id})">
-            <i class="fa-solid fa-calendar-check"></i> Book Visit
-          </button>
-        </div>
+  if (!nextAppt) {
+    statusBadge.style.display = "none";
+    body.innerHTML = `
+      <div class="no-visit-placeholder">
+        <p>You have no upcoming consultations scheduled.</p>
+        <button class="btn btn-primary btn-outline-sm mt-2" onclick="showPatientTab('book')">
+          <i class="fa-solid fa-calendar-plus"></i> Book Consultation Now
+        </button>
       </div>
     `;
-  }).join("");
-}
-
-function openDoctorProfileModal(docId) {
-  const doctor = doctorsList.find(d => d.id === docId);
-  if (!doctor) return;
-  currentProfileDoctorId = docId;
-
-  document.getElementById("docProfileName").innerText = doctor.name;
-  document.getElementById("docProfileSpecialty").innerText = doctor.specialization;
-  document.getElementById("docProfileSpecialty").className = `badge ${getSpecialtyBadgeClass(doctor.specialization)}`;
-  document.getElementById("docProfileExp").innerText = `${doctor.experience} Years of Clinical Experience`;
-  document.getElementById("docProfileContact").innerText = doctor.contact;
-
-  openModal("doctorProfileModal");
-}
-
-function bookFromDoctorProfile() {
-  if (!currentProfileDoctorId) return;
-  closeModal("doctorProfileModal");
-  selectDoctorToBook(currentProfileDoctorId);
-}
-
-function selectDoctorToBook(doctorId) {
-  const bookSelect = document.getElementById("bookDoctorSelect");
-  if (bookSelect) {
-    bookSelect.value = doctorId;
-    loadDoctorSlotsForBooking();
-    bookSelect.scrollIntoView({ behavior: "smooth" });
-  }
-}
-
-// ============================================================================
-// PATIENTS LOADING
-// ============================================================================
-async function loadPatients() {
-  try {
-    const res = await fetch("/api/patients");
-    patientsList = await res.json();
-    renderPatientQuickPicks();
-  } catch (err) {
-    console.error("Error loading patients:", err);
-  }
-}
-
-function updatePatientProfileCard() {
-  const container = document.getElementById("patientProfileInfo");
-  if (!container || !loggedInPatient) return;
-
-  container.innerHTML = `
-    <span class="chip"><strong>Patient Name:</strong> ${escapeHtml(loggedInPatient.name)}</span>
-    <span class="chip"><strong>ID:</strong> #${loggedInPatient.id}</span>
-    <span class="chip"><strong>Age:</strong> ${loggedInPatient.age}</span>
-    <span class="chip"><strong>Gender:</strong> ${escapeHtml(loggedInPatient.gender)}</span>
-    <span class="chip"><strong>Phone:</strong> ${escapeHtml(loggedInPatient.phone)}</span>
-    <span class="chip"><strong>Email:</strong> ${escapeHtml(loggedInPatient.email)}</span>
-  `;
-}
-
-// ============================================================================
-// APPOINTMENT BOOKING & SLOTS
-// ============================================================================
-async function loadDoctorSlotsForBooking() {
-  const docId = document.getElementById("bookDoctorSelect")?.value;
-  const dateStr = document.getElementById("bookDate")?.value;
-  const container = document.getElementById("slotPickerContainer");
-  const hiddenInput = document.getElementById("selectedTimeSlot");
-
-  if (!container || !hiddenInput) return;
-  hiddenInput.value = "";
-
-  if (!docId || !dateStr) {
-    container.innerHTML = '<div class="empty-hint">Please choose a doctor and date.</div>';
     return;
   }
 
-  try {
-    const res = await fetch(`/api/doctors/${docId}/slots?date=${dateStr}`);
-    const data = await res.json();
-    const slots = data.slots || [];
+  statusBadge.style.display = "inline-flex";
+  statusBadge.className = `status-badge ${nextAppt.status.toLowerCase()}`;
+  statusBadge.textContent = nextAppt.status;
 
-    if (slots.length === 0) {
-      container.innerHTML = '<div class="empty-hint">No slots configured.</div>';
-      return;
-    }
-
-    container.innerHTML = slots.map(s => {
-      if (s.available) {
-        return `<span class="slot-pill available" onclick="selectSlot('${s.slot}', this)">${s.slot}</span>`;
-      } else {
-        return `<span class="slot-pill booked" title="Already booked">${s.slot} (Booked)</span>`;
-      }
-    }).join("");
-  } catch (err) {
-    container.innerHTML = `<div class="empty-hint text-danger">Failed to load slots.</div>`;
-  }
-}
-
-function selectSlot(slot, element) {
-  document.querySelectorAll("#slotPickerContainer .slot-pill").forEach(p => p.classList.remove("selected"));
-  element.classList.add("selected");
-  document.getElementById("selectedTimeSlot").value = slot;
-}
-
-async function handleBookAppointment(e) {
-  e.preventDefault();
-  if (!loggedInPatient) {
-    showToast("Please sign in as a patient first.", "error");
-    return;
-  }
-
-  const patientId = loggedInPatient.id;
-  const doctorId = document.getElementById("bookDoctorSelect").value;
-  const dateVal = document.getElementById("bookDate").value;
-  const slotVal = document.getElementById("selectedTimeSlot").value;
-  const notes = document.getElementById("bookNotes").value;
-
-  if (!slotVal) {
-    showToast("Please select an available time slot.", "error");
-    return;
-  }
-
-  try {
-    const res = await fetch("/api/appointments", {
-      method: "POST",
-      headers: getAuthHeaders(),
-      body: JSON.stringify({
-        patient_id: patientId,
-        doctor_id: doctorId,
-        appointment_date: dateVal,
-        time_slot: slotVal,
-        notes: notes,
-        booked_by: `Patient (${loggedInPatient.name})`
-      })
-    });
-    const result = await res.json();
-
-    if (result.success) {
-      showToast(result.message, "success");
-      document.getElementById("bookNotes").value = "";
-      await loadSummaryStats();
-      await loadDoctorSlotsForBooking();
-      await loadPatientAppointments();
-    } else {
-      showToast(result.error, "error");
-    }
-  } catch (err) {
-    showToast("Server error booking appointment.", "error");
-  }
-}
-
-// ============================================================================
-// PATIENT APPOINTMENTS LIST
-// ============================================================================
-function filterPatientAppointments(filter, btn) {
-  patientAppointmentsFilter = filter;
-  btn.parentElement.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
-  btn.classList.add("active");
-  loadPatientAppointments();
-}
-
-async function loadPatientAppointments() {
-  if (!loggedInPatient) return;
-  const tbody = document.getElementById("patientAppointmentsTableBody");
-  if (!tbody) return;
-
-  try {
-    let url = `/api/appointments?patient_id=${loggedInPatient.id}`;
-    if (patientAppointmentsFilter === "upcoming") {
-      url += "&timeline=upcoming";
-    } else if (patientAppointmentsFilter === "previous") {
-      url += "&timeline=previous";
-    }
-
-    const res = await fetch(url, { headers: getAuthHeaders() });
-    const data = await res.json();
-
-    if (!data || data.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="8" class="text-center empty-hint">No ${patientAppointmentsFilter} appointments found.</td></tr>`;
-      return;
-    }
-
-    // Cache appointments safely
-    data.forEach(a => { appointmentsCache[a.id] = a; });
-
-    tbody.innerHTML = data.map(a => `
-      <tr>
-        <td>#${a.id}</td>
-        <td><strong>${escapeHtml(a.doctor_name)}</strong></td>
-        <td>${escapeHtml(a.doctor_specialization)}</td>
-        <td>${a.appointment_date}</td>
-        <td><span class="chip">${a.time_slot}</span></td>
-        <td><span class="status-badge status-${a.status.toLowerCase()}">${a.status}</span></td>
-        <td>
-          <div>${escapeHtml(a.notes || "-")}</div>
-          ${a.status === 'Completed' ? `
-            <button class="action-btn btn-view-notes" onclick="viewClinicalNotesById(${a.id})">
-              <i class="fa-solid fa-file-prescription"></i> View Clinical Notes
-            </button>
-          ` : ''}
-          ${a.status === 'Cancelled' && a.cancellation_reason ? `<small class="text-danger">Reason: ${escapeHtml(a.cancellation_reason)}</small>` : ''}
-        </td>
-        <td>
-          ${(a.status === "Scheduled" || a.status === "Rescheduled") ? `
-            <button class="action-btn btn-resched" onclick="openRescheduleModalById(${a.id}, 'Patient')">
-              <i class="fa-solid fa-clock"></i> Reschedule
-            </button>
-            <button class="action-btn btn-cancel" onclick="openCancelModalById(${a.id}, 'Patient')">
-              <i class="fa-solid fa-ban"></i> Cancel
-            </button>
-          ` : `<span class="empty-hint">Locked</span>`}
-        </td>
-      </tr>
-    `).join("");
-  } catch (err) {
-    console.error("Error loading patient appointments:", err);
-  }
-}
-
-// ============================================================================
-// DOCTOR PORTAL
-// ============================================================================
-function updateDoctorHero() {
-  const container = document.getElementById("doctorProfileHeader");
-  if (!container || !loggedInDoctor) return;
-
-  container.innerHTML = `
-    <div style="display:flex; justify-content:space-between; align-items:center;">
-      <div>
-        <h3 style="font-size:1.15rem; color:#0f172a; margin-bottom:0.25rem;">${escapeHtml(loggedInDoctor.name)}</h3>
-        <p style="color:#0284c7; font-weight:600; font-size:0.88rem;">Specialist in ${escapeHtml(loggedInDoctor.specialization)}</p>
+  body.innerHTML = `
+    <div class="appt-main">
+      <div class="appt-date-block">
+        <div class="month">${formatMonth(nextAppt.appointment_date)}</div>
+        <div class="day">${formatDay(nextAppt.appointment_date)}</div>
+        <div class="slot">${nextAppt.time_slot}</div>
       </div>
-      <div style="display:flex; gap:0.75rem;">
-        <span class="chip"><strong>Doctor ID:</strong> #${loggedInDoctor.id}</span>
-        <span class="chip"><strong>Experience:</strong> ${loggedInDoctor.experience} Years</span>
-        <span class="chip"><strong>Contact:</strong> ${escapeHtml(loggedInDoctor.contact)}</span>
+      <div class="appt-info">
+        <strong>${escapeHtml(nextAppt.doctor_name)}</strong>
+        <p><i class="fa-solid fa-stethoscope"></i> ${escapeHtml(nextAppt.doctor_specialization)} &bull; ${escapeHtml(nextAppt.doctor_contact)}</p>
+        <p><i class="fa-regular fa-comment-dots"></i> Reason: ${escapeHtml(nextAppt.notes || "General Consultation")}</p>
       </div>
+    </div>
+    <div class="appt-actions mt-3">
+      <button class="btn btn-outline-sm" onclick="openRescheduleModal(${nextAppt.id}, ${nextAppt.doctor_id})">
+        <i class="fa-regular fa-calendar"></i> Reschedule
+      </button>
+      <button class="btn btn-outline-sm text-danger" onclick="openCancelModal(${nextAppt.id})">
+        <i class="fa-solid fa-ban"></i> Cancel
+      </button>
     </div>
   `;
 }
 
-function filterDoctorAppointments(filter, btn) {
-  doctorAppointmentsFilter = filter;
-  btn.parentElement.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
-  btn.classList.add("active");
-  loadDoctorAppointments();
-}
-
-async function loadDoctorAppointments() {
-  if (!loggedInDoctor) return;
-  const tbody = document.getElementById("doctorAppointmentsTableBody");
-  if (!tbody) return;
-
-  try {
-    let url = `/api/appointments?doctor_id=${loggedInDoctor.id}`;
-    if (doctorAppointmentsFilter === "upcoming") {
-      url += "&timeline=upcoming";
-    } else if (doctorAppointmentsFilter === "previous") {
-      url += "&timeline=previous";
-    }
-
-    const res = await fetch(url, { headers: getAuthHeaders() });
-    const data = await res.json();
-
-    if (!data || data.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="8" class="text-center empty-hint">No ${doctorAppointmentsFilter} appointments in queue.</td></tr>`;
-      return;
-    }
-
-    // Cache appointments safely
-    data.forEach(a => { appointmentsCache[a.id] = a; });
-
-    tbody.innerHTML = data.map(a => `
-      <tr>
-        <td>#${a.id}</td>
-        <td><strong>${escapeHtml(a.patient_name)}</strong></td>
-        <td>${a.patient_age} yrs / ${escapeHtml(a.patient_gender)}</td>
-        <td>${escapeHtml(a.patient_phone)}</td>
-        <td><strong>${a.appointment_date}</strong> at <span class="chip">${a.time_slot}</span></td>
-        <td><span class="status-badge status-${a.status.toLowerCase()}">${a.status}</span></td>
-        <td>
-          <div>${escapeHtml(a.notes || "-")}</div>
-          ${a.status === 'Completed' ? `
-            <button class="action-btn btn-view-notes" onclick="viewClinicalNotesById(${a.id})">
-              <i class="fa-solid fa-file-medical"></i> Clinical Rx
-            </button>
-          ` : ''}
-          ${a.status === 'Cancelled' && a.cancellation_reason ? `<small class="text-danger">Reason: ${escapeHtml(a.cancellation_reason)}</small>` : ''}
-        </td>
-        <td>
-          ${(a.status === "Scheduled" || a.status === "Rescheduled") ? `
-            <button class="action-btn btn-complete" onclick="openCompleteModalById(${a.id})">
-              <i class="fa-solid fa-check"></i> Complete
-            </button>
-            <button class="action-btn btn-resched" onclick="openRescheduleModalById(${a.id}, 'Doctor')">
-              <i class="fa-solid fa-clock"></i> Reschedule
-            </button>
-            <button class="action-btn btn-cancel" onclick="openCancelModalById(${a.id}, 'Doctor')">
-              <i class="fa-solid fa-ban"></i> Cancel
-            </button>
-          ` : `<span class="empty-hint">Completed / Locked</span>`}
-        </td>
-      </tr>
-    `).join("");
-  } catch (err) {
-    console.error("Error loading doctor appointments:", err);
+function renderDashboardUpcoming(appts) {
+  const container = document.getElementById("patientDashboardUpcomingList");
+  if (!appts || appts.length === 0) {
+    container.innerHTML = `<div class="empty-state">No upcoming consultations.</div>`;
+    return;
   }
-}
-
-// ============================================================================
-// ADMIN PORTAL
-// ============================================================================
-async function handleAdminAddDoctor(e) {
-  e.preventDefault();
-  const name = document.getElementById("admDocName").value;
-  const spec = document.getElementById("admDocSpec").value;
-  const exp = document.getElementById("admDocExp").value;
-  const contact = document.getElementById("admDocContact").value;
-
-  try {
-    const res = await fetch("/api/doctors", {
-      method: "POST",
-      headers: getAuthHeaders(),
-      body: JSON.stringify({ name, specialization: spec, experience: exp, contact })
-    });
-    const result = await res.json();
-    if (result.success) {
-      showToast(result.message, "success");
-      document.getElementById("adminAddDoctorForm").reset();
-      await refreshAllData();
-    } else {
-      showToast(result.error, "error");
-    }
-  } catch (err) {
-    showToast("Failed to add doctor.", "error");
-  }
-}
-
-function filterAdminAppointments(filter, btn) {
-  adminAppointmentsFilter = filter;
-  btn.parentElement.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
-  btn.classList.add("active");
-  loadAdminAppointments();
-}
-
-async function loadAdminAppointments() {
-  const tbody = document.getElementById("adminAppointmentsTableBody");
-  if (!tbody) return;
-
-  try {
-    let url = "/api/appointments";
-    if (adminAppointmentsFilter !== "all") {
-      url += `?status=${adminAppointmentsFilter}`;
-    }
-
-    const res = await fetch(url, { headers: getAuthHeaders() });
-    const data = await res.json();
-
-    if (!data || data.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="8" class="text-center empty-hint">No appointments found.</td></tr>`;
-      return;
-    }
-
-    // Cache appointments safely
-    data.forEach(a => { appointmentsCache[a.id] = a; });
-
-    tbody.innerHTML = data.map(a => `
-      <tr>
-        <td>#${a.id}</td>
-        <td><strong>${escapeHtml(a.patient_name)}</strong></td>
-        <td>${escapeHtml(a.doctor_name)} (${escapeHtml(a.doctor_specialization)})</td>
-        <td>${a.appointment_date}</td>
-        <td><span class="chip">${a.time_slot}</span></td>
-        <td><span class="status-badge status-${a.status.toLowerCase()}">${a.status}</span></td>
-        <td>
-          <div>${escapeHtml(a.notes || "-")}</div>
-          ${a.status === 'Completed' ? `
-            <button class="action-btn btn-view-notes" onclick="viewClinicalNotesById(${a.id})">
-              <i class="fa-solid fa-file-medical"></i> View Rx
-            </button>
-          ` : ''}
-          ${a.status === 'Cancelled' && a.cancellation_reason ? `<small class="text-danger">Reason: ${escapeHtml(a.cancellation_reason)}</small>` : ''}
-        </td>
-        <td>
-          ${(a.status === "Scheduled" || a.status === "Rescheduled") ? `
-            <button class="action-btn btn-complete" onclick="openCompleteModalById(${a.id})">
-              <i class="fa-solid fa-check"></i> Complete
-            </button>
-            <button class="action-btn btn-resched" onclick="openRescheduleModalById(${a.id}, 'Admin')">
-              <i class="fa-solid fa-clock"></i> Reschedule
-            </button>
-            <button class="action-btn btn-cancel" onclick="openCancelModalById(${a.id}, 'Admin')">
-              <i class="fa-solid fa-ban"></i> Cancel
-            </button>
-          ` : `<span class="empty-hint">Completed / Locked</span>`}
-        </td>
-      </tr>
-    `).join("");
-  } catch (err) {
-    console.error("Error loading admin appointments:", err);
-  }
-}
-
-function loadAdminDoctorTable() {
-  const tbody = document.getElementById("adminDoctorsTableBody");
-  if (!tbody) return;
-  tbody.innerHTML = doctorsList.map(d => `
-    <tr>
-      <td>#${d.id}</td>
-      <td><strong>${escapeHtml(d.name)}</strong></td>
-      <td>${escapeHtml(d.specialization)}</td>
-      <td>${d.experience} yrs</td>
-      <td>${escapeHtml(d.contact)}</td>
-    </tr>
+  container.innerHTML = appts.slice(0, 3).map(a => `
+    <div class="appointment-card mb-2">
+      <div class="appt-main">
+        <div class="appt-date-block">
+          <div class="month">${formatMonth(a.appointment_date)}</div>
+          <div class="day">${formatDay(a.appointment_date)}</div>
+          <div class="slot">${a.time_slot}</div>
+        </div>
+        <div class="appt-info">
+          <strong>${escapeHtml(a.doctor_name)}</strong>
+          <p>${escapeHtml(a.doctor_specialization)}</p>
+        </div>
+      </div>
+      <div class="appt-actions">
+        <span class="status-badge ${a.status.toLowerCase()}">${a.status}</span>
+      </div>
+    </div>
   `).join("");
 }
 
-function loadAdminPatientTable() {
-  const tbody = document.getElementById("adminPatientsTableBody");
-  if (!tbody) return;
-  tbody.innerHTML = patientsList.map(p => `
+function renderDashboardDoctors() {
+  const container = document.getElementById("patientDashboardDoctorList");
+  if (!globalDoctors || globalDoctors.length === 0) {
+    container.innerHTML = `<div class="empty-state">Loading doctors...</div>`;
+    return;
+  }
+  container.innerHTML = globalDoctors.slice(0, 3).map(d => `
+    <div class="doctor-select-card mb-2" onclick="selectDoctorForBooking(${d.id})">
+      <div class="doc-card-head">
+        <div class="doc-avatar-lg">${d.name.charAt(4) || "D"}</div>
+        <div>
+          <strong>${escapeHtml(d.name)}</strong>
+          <div class="doc-qual-badge">${escapeHtml(d.specialization)} &bull; ${d.experience} Yrs Exp</div>
+        </div>
+      </div>
+    </div>
+  `).join("");
+}
+
+// -----------------------------------------------------------------------------
+// Interactive Guided Booking
+// -----------------------------------------------------------------------------
+function renderBookingDoctorSelection() {
+  const grid = document.getElementById("bookingDoctorGrid");
+  const search = (document.getElementById("bookDoctorSearch").value || "").toLowerCase();
+
+  const filtered = globalDoctors.filter(d => 
+    d.name.toLowerCase().includes(search) || d.specialization.toLowerCase().includes(search)
+  );
+
+  if (filtered.length === 0) {
+    grid.innerHTML = `<div class="empty-state">No doctors matching criteria.</div>`;
+    return;
+  }
+
+  const selectedId = document.getElementById("selectedDoctorId").value;
+  grid.innerHTML = filtered.map(d => `
+    <div class="doctor-select-card ${selectedId == d.id ? 'selected' : ''}" onclick="selectDoctorForBooking(${d.id})">
+      <div class="doc-card-head">
+        <div class="doc-avatar-lg">${d.name.charAt(4) || "D"}</div>
+        <div>
+          <strong>${escapeHtml(d.name)}</strong>
+          <div class="doc-qual-badge">${escapeHtml(d.specialization)}</div>
+          <p class="text-muted" style="font-size:0.75rem; margin-top:3px;">
+            ${escapeHtml(d.qualifications || "MD, MBBS")} &bull; ${d.experience} yrs exp
+          </p>
+        </div>
+      </div>
+    </div>
+  `).join("");
+}
+
+function filterBookingDoctors() {
+  renderBookingDoctorSelection();
+}
+
+function selectDoctorForBooking(doctorId) {
+  const doc = globalDoctors.find(d => d.id === doctorId);
+  if (!doc) return;
+
+  document.getElementById("selectedDoctorId").value = doc.id;
+  document.getElementById("selectedDoctorName").textContent = doc.name;
+  document.getElementById("selectedDoctorSpec").textContent = `${doc.specialization} &bull; ${doc.qualifications || "MD, MBBS"}`;
+
+  renderBookingDoctorSelection();
+  handleBookingDateChange();
+}
+
+async function handleBookingDateChange() {
+  const docId = document.getElementById("selectedDoctorId").value;
+  const dateVal = document.getElementById("bookDate").value;
+  const container = document.getElementById("bookingSlotPills");
+
+  if (!docId) {
+    container.innerHTML = `<span class="slot-hint">Select a doctor first.</span>`;
+    return;
+  }
+  if (!dateVal) {
+    container.innerHTML = `<span class="slot-hint">Choose a valid date.</span>`;
+    return;
+  }
+
+  container.innerHTML = `<span class="slot-hint">Loading slot availability...</span>`;
+  const res = await apiRequest(`/api/doctors/${docId}/slots?date=${dateVal}`);
+
+  if (res.ok && res.data.slots) {
+    const slots = res.data.slots;
+    container.innerHTML = slots.map(s => `
+      <button type="button" class="slot-pill ${s.available ? '' : 'booked'}" 
+              onclick="selectBookingSlot('${s.slot}', this)" ${s.available ? '' : 'disabled'}>
+        ${s.slot}
+      </button>
+    `).join("");
+  } else {
+    container.innerHTML = `<span class="slot-hint text-danger">Failed to load doctor slots.</span>`;
+  }
+}
+
+function selectBookingSlot(slot, btn) {
+  document.getElementById("selectedTimeSlot").value = slot;
+  document.querySelectorAll("#bookingSlotPills .slot-pill").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  document.getElementById("btnConfirmBooking").disabled = false;
+}
+
+async function handleBookAppointmentSubmit(e) {
+  e.preventDefault();
+  const doctorId = document.getElementById("selectedDoctorId").value;
+  const apptDate = document.getElementById("bookDate").value;
+  const timeSlot = document.getElementById("selectedTimeSlot").value;
+  const notes = document.getElementById("bookNotes").value.trim();
+
+  if (!doctorId || !apptDate || !timeSlot) {
+    showToast("Please select doctor, date, and slot.", "error");
+    return;
+  }
+
+  const res = await apiRequest("/api/appointments", {
+    method: "POST",
+    body: JSON.stringify({
+      patient_id: currentUser ? currentUser.id : 0,
+      doctor_id: parseInt(doctorId),
+      appointment_date: apptDate,
+      time_slot: timeSlot,
+      notes: notes
+    })
+  });
+
+  if (res.ok && res.data.success) {
+    showToast(res.data.message || "Appointment booked successfully!", "success");
+    document.getElementById("bookNotes").value = "";
+    document.getElementById("selectedTimeSlot").value = "";
+    document.getElementById("btnConfirmBooking").disabled = true;
+    showPatientTab("appointments");
+    loadNotifications();
+  } else {
+    showToast(res.data.error || "Booking failed", "error");
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Patient Appointments View & Actions
+// -----------------------------------------------------------------------------
+let currentPatientApptFilter = "upcoming";
+
+async function loadPatientAppointments() {
+  if (!currentUser) return;
+  const res = await apiRequest(`/api/appointments?patient_id=${currentUser.id}`);
+  if (res.ok && Array.isArray(res.data)) {
+    globalAppointments = res.data;
+    renderPatientAppointmentsList();
+  }
+}
+
+function filterPatientAppts(filter, btn) {
+  currentPatientApptFilter = filter;
+  document.querySelectorAll("#tabPatientAppointments .pill-btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  renderPatientAppointmentsList();
+}
+
+function renderPatientAppointmentsList() {
+  const container = document.getElementById("patientAppointmentsList");
+  let appts = globalAppointments;
+  const today = todayStr();
+
+  if (currentPatientApptFilter === "upcoming") {
+    appts = appts.filter(a => (a.status === "Scheduled" || a.status === "Rescheduled") && a.appointment_date >= today);
+  } else if (currentPatientApptFilter === "previous") {
+    appts = appts.filter(a => a.status === "Completed" || a.status === "Cancelled" || a.appointment_date < today);
+  }
+
+  if (appts.length === 0) {
+    container.innerHTML = `<div class="empty-state">No appointments found under this filter.</div>`;
+    return;
+  }
+
+  container.innerHTML = appts.map(a => `
+    <div class="appointment-card">
+      <div class="appt-main">
+        <div class="appt-date-block">
+          <div class="month">${formatMonth(a.appointment_date)}</div>
+          <div class="day">${formatDay(a.appointment_date)}</div>
+          <div class="slot">${a.time_slot}</div>
+        </div>
+        <div class="appt-info">
+          <strong>${escapeHtml(a.doctor_name)}</strong>
+          <p><i class="fa-solid fa-stethoscope"></i> ${escapeHtml(a.doctor_specialization)}</p>
+          <p><i class="fa-regular fa-comment-dots"></i> ${escapeHtml(a.notes || "General Consultation")}</p>
+          ${a.diagnosis ? `<p class="text-success"><i class="fa-solid fa-notes-medical"></i> <strong>Diagnosis:</strong> ${escapeHtml(a.diagnosis)}</p>` : ''}
+          ${a.cancellation_reason ? `<p class="text-danger"><i class="fa-solid fa-ban"></i> Cancelled: ${escapeHtml(a.cancellation_reason)}</p>` : ''}
+        </div>
+      </div>
+      <div class="appt-actions">
+        <span class="status-badge ${a.status.toLowerCase()}">${a.status}</span>
+        ${a.status === 'Completed' ? `
+          <button class="btn btn-outline-sm" onclick="openClinicalSummaryModal(${a.id})">
+            <i class="fa-solid fa-file-medical"></i> Clinical Summary
+          </button>
+        ` : ''}
+        ${(a.status === 'Scheduled' || a.status === 'Rescheduled') ? `
+          <button class="btn btn-outline-sm" onclick="openRescheduleModal(${a.id}, ${a.doctor_id})">
+            <i class="fa-regular fa-calendar"></i> Reschedule
+          </button>
+          <button class="btn btn-outline-sm text-danger" onclick="openCancelModal(${a.id})">
+            <i class="fa-solid fa-ban"></i> Cancel
+          </button>
+        ` : ''}
+      </div>
+    </div>
+  `).join("");
+}
+
+// -----------------------------------------------------------------------------
+// Reschedule & Cancel Modals
+// -----------------------------------------------------------------------------
+async function openRescheduleModal(apptId, doctorId) {
+  document.getElementById("rescheduleApptId").value = apptId;
+  document.getElementById("rescheduleDoctorId").value = doctorId;
+  document.getElementById("rescheduleReason").value = "";
+  document.getElementById("rescheduleSelectedSlot").value = "";
+  document.getElementById("btnConfirmReschedule").disabled = true;
+
+  const appt = globalAppointments.find(a => a.id === apptId);
+  const detailsEl = document.getElementById("rescheduleCurrentDetails");
+  if (appt) {
+    detailsEl.innerHTML = `Current: <strong>${appt.doctor_name}</strong> on <strong>${appt.appointment_date}</strong> at <strong>${appt.time_slot}</strong>`;
+    document.getElementById("rescheduleDate").value = appt.appointment_date;
+  }
+  openModal("rescheduleModal");
+  handleRescheduleDateChange();
+}
+
+async function handleRescheduleDateChange() {
+  const docId = document.getElementById("rescheduleDoctorId").value;
+  const dateVal = document.getElementById("rescheduleDate").value;
+  const container = document.getElementById("rescheduleSlotPills");
+
+  if (!docId || !dateVal) return;
+  container.innerHTML = `<span class="slot-hint">Loading open slots...</span>`;
+  const res = await apiRequest(`/api/doctors/${docId}/slots?date=${dateVal}`);
+
+  if (res.ok && res.data.slots) {
+    container.innerHTML = res.data.slots.map(s => `
+      <button type="button" class="slot-pill ${s.available ? '' : 'booked'}"
+              onclick="selectRescheduleSlot('${s.slot}', this)" ${s.available ? '' : 'disabled'}>
+        ${s.slot}
+      </button>
+    `).join("");
+  } else {
+    container.innerHTML = `<span class="slot-hint text-danger">Failed to load slots.</span>`;
+  }
+}
+
+function selectRescheduleSlot(slot, btn) {
+  document.getElementById("rescheduleSelectedSlot").value = slot;
+  document.querySelectorAll("#rescheduleSlotPills .slot-pill").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  document.getElementById("btnConfirmReschedule").disabled = false;
+}
+
+async function handleRescheduleSubmit(e) {
+  e.preventDefault();
+  const apptId = document.getElementById("rescheduleApptId").value;
+  const newDate = document.getElementById("rescheduleDate").value;
+  const newSlot = document.getElementById("rescheduleSelectedSlot").value;
+  const reason = document.getElementById("rescheduleReason").value.trim() || "Rescheduled via Portal";
+
+  const res = await apiRequest(`/api/appointments/${apptId}/reschedule`, {
+    method: "POST",
+    body: JSON.stringify({
+      new_date: newDate,
+      new_time_slot: newSlot,
+      reason: reason
+    })
+  });
+
+  if (res.ok && res.data.success) {
+    showToast(res.data.message || "Appointment rescheduled successfully!", "success");
+    closeModal("rescheduleModal");
+    if (currentPortal === "patient") loadPatientAppointments();
+    if (currentPortal === "doctor") loadDoctorAllAppointments();
+    if (currentPortal === "admin") loadAdminAppointments();
+  } else {
+    showToast(res.data.error || "Rescheduling failed", "error");
+  }
+}
+
+function openCancelModal(apptId) {
+  document.getElementById("cancelApptId").value = apptId;
+  document.getElementById("cancelReasonInput").value = "";
+  openModal("cancelModal");
+}
+
+async function handleCancelSubmit(e) {
+  e.preventDefault();
+  const apptId = document.getElementById("cancelApptId").value;
+  const reason = document.getElementById("cancelReasonInput").value.trim() || "Cancelled via Portal";
+
+  const res = await apiRequest(`/api/appointments/${apptId}/cancel`, {
+    method: "POST",
+    body: JSON.stringify({ reason: reason })
+  });
+
+  if (res.ok && res.data.success) {
+    showToast("Appointment cancelled successfully. Slot has been released.", "info");
+    closeModal("cancelModal");
+    if (currentPortal === "patient") loadPatientAppointments();
+    if (currentPortal === "doctor") loadDoctorAllAppointments();
+    if (currentPortal === "admin") loadAdminAppointments();
+  } else {
+    showToast(res.data.error || "Cancellation failed", "error");
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Verified Clinical Summary Modal (Printable)
+// -----------------------------------------------------------------------------
+async function openClinicalSummaryModal(apptId) {
+  const res = await apiRequest(`/api/appointments/${apptId}/summary`);
+  if (!res.ok) {
+    showToast(res.data.error || "Failed to load summary", "error");
+    return;
+  }
+
+  const { appointment: a, facility: f, clinical_disclaimer: d } = res.data;
+  const content = document.getElementById("clinicalSummaryContent");
+
+  content.innerHTML = `
+    <div class="clinical-doc-paper">
+      <div class="doc-paper-header">
+        <div>
+          <div class="doc-hospital-name">${escapeHtml(f.name)}</div>
+          <p>${escapeHtml(f.tagline)}</p>
+          <p style="font-size:0.75rem;">${escapeHtml(f.address)} &bull; Ph: ${escapeHtml(f.emergency_phone)}</p>
+        </div>
+        <div style="text-align:right;">
+          <strong>CONSULTATION #${a.id}</strong>
+          <p style="font-size:0.8rem;">Date: ${a.appointment_date}</p>
+          <span class="status-badge completed">Finalized & Completed</span>
+        </div>
+      </div>
+
+      <div class="two-col-grid mb-3">
+        <div>
+          <div class="doc-section-title">Patient Information</div>
+          <p><strong>Name:</strong> ${escapeHtml(a.patient_name)}</p>
+          <p><strong>Contact:</strong> ${escapeHtml(a.patient_phone)} | ${escapeHtml(a.patient_email)}</p>
+          <p><strong>Age / Gender:</strong> ${a.patient_age} yrs &bull; ${a.patient_gender}</p>
+        </div>
+        <div>
+          <div class="doc-section-title">Attending Clinician</div>
+          <p><strong>Doctor:</strong> ${escapeHtml(a.doctor_name)}</p>
+          <p><strong>Specialty:</strong> ${escapeHtml(a.doctor_specialization)}</p>
+          <p><strong>Qualifications:</strong> ${escapeHtml(a.doctor_qualifications || "MD, MBBS")}</p>
+        </div>
+      </div>
+
+      <div class="doc-section-title">Clinical Findings & Diagnosis</div>
+      <p style="font-size:1rem; font-weight:600; color:var(--text-primary); margin-bottom:1rem;">
+        ${escapeHtml(a.diagnosis || "No diagnosis specified.")}
+      </p>
+
+      <div class="doc-section-title">Prescription & Medication Orders</div>
+      <div style="background:#f8fafc; border:1px solid #e2e8f0; padding:1rem; border-radius:6px; font-family:monospace; margin-bottom:1rem;">
+        ${escapeHtml(a.prescription || "None recorded.")}
+      </div>
+
+      <div class="doc-section-title">Clinical Recommendations & Lifestyle Advice</div>
+      <p>${escapeHtml(a.recommendations || "Routine follow up as needed.")}</p>
+
+      <div class="doc-disclaimer-box">
+        <strong>CLINICAL RECORD DISCLAIMER:</strong> ${escapeHtml(d)}
+      </div>
+    </div>
+  `;
+  openModal("clinicalSummaryModal");
+}
+
+function printClinicalDocument() {
+  window.print();
+}
+
+// -----------------------------------------------------------------------------
+// Prescriptions & Medical History
+// -----------------------------------------------------------------------------
+async function loadPatientPrescriptions() {
+  if (!currentUser) return;
+  const res = await apiRequest("/api/patients/me/prescriptions");
+  const container = document.getElementById("patientPrescriptionsList");
+  if (res.ok && Array.isArray(res.data)) {
+    if (res.data.length === 0) {
+      container.innerHTML = `<div class="empty-state">No verified prescriptions found.</div>`;
+      return;
+    }
+    container.innerHTML = res.data.map(p => `
+      <div class="prescription-card">
+        <div class="rx-header">
+          <div>
+            <strong>${escapeHtml(p.doctor_name)}</strong>
+            <span style="font-size:0.75rem; color:var(--text-secondary); display:block;">${escapeHtml(p.doctor_specialization)}</span>
+          </div>
+          <span class="status-badge completed">${p.appointment_date}</span>
+        </div>
+        <div class="rx-field">
+          <label>Diagnosis</label>
+          <span>${escapeHtml(p.diagnosis)}</span>
+        </div>
+        <div class="rx-field">
+          <label>Prescribed Medication</label>
+          <span style="font-family:monospace; background:#f1f5f9; padding:2px 6px; border-radius:4px;">${escapeHtml(p.prescription)}</span>
+        </div>
+        ${p.recommendations ? `
+          <div class="rx-field">
+            <label>Advice</label>
+            <span>${escapeHtml(p.recommendations)}</span>
+          </div>
+        ` : ''}
+        <button class="btn btn-outline-sm mt-2" onclick="openClinicalSummaryModal(${p.id})">
+          <i class="fa-solid fa-file-medical"></i> View Full Clinical Summary
+        </button>
+      </div>
+    `).join("");
+  }
+}
+
+async function loadPatientHistory() {
+  if (!currentUser) return;
+  const res = await apiRequest(`/api/history?patient_id=${currentUser.id}`);
+  const container = document.getElementById("patientHistoryTimeline");
+  if (res.ok && Array.isArray(res.data)) {
+    if (res.data.length === 0) {
+      container.innerHTML = `<div class="empty-state">No medical history logs found.</div>`;
+      return;
+    }
+    container.innerHTML = res.data.map(h => `
+      <div class="timeline-item">
+        <div class="timeline-dot ${h.new_status ? h.new_status.toLowerCase() : ''}"></div>
+        <div class="timeline-card">
+          <div class="flex-between">
+            <strong>Appointment #${h.appointment_id} &bull; ${escapeHtml(h.new_status)}</strong>
+            <span style="font-size:0.75rem; color:var(--text-secondary);">${formatTimestamp(h.timestamp)}</span>
+          </div>
+          <p style="margin-top:4px;">Doctor: <strong>${escapeHtml(h.doctor_name)}</strong> &bull; Date: ${h.appointment_date} at ${h.time_slot}</p>
+          <p style="font-size:0.85rem; color:var(--text-secondary); margin-top:2px;">
+            Actor: ${escapeHtml(h.changed_by)} (${escapeHtml(h.role || 'System')}) &bull; Reason: ${escapeHtml(h.reason || 'Status updated')}
+          </p>
+        </div>
+      </div>
+    `).join("");
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Patient Profile Management
+// -----------------------------------------------------------------------------
+async function loadPatientProfile() {
+  const res = await apiRequest("/api/patients/me");
+  if (res.ok && res.data) {
+    const p = res.data;
+    document.getElementById("profName").value = p.name;
+    document.getElementById("profEmail").value = p.email;
+    document.getElementById("profPhone").value = p.phone;
+    document.getElementById("profAge").value = p.age;
+    document.getElementById("profGender").value = p.gender;
+    document.getElementById("profPassword").value = "";
+  }
+}
+
+async function handlePatientProfileUpdate(e) {
+  e.preventDefault();
+  const name = document.getElementById("profName").value.trim();
+  const phone = document.getElementById("profPhone").value.trim();
+  const age = document.getElementById("profAge").value.trim();
+  const gender = document.getElementById("profGender").value;
+  const pass = document.getElementById("profPassword").value.trim();
+
+  const body = { name, phone, age, gender };
+  if (pass) body.password = pass;
+
+  const res = await apiRequest("/api/patients/me", {
+    method: "PUT",
+    body: JSON.stringify(body)
+  });
+
+  if (res.ok && res.data.success) {
+    showToast("Profile updated successfully!", "success");
+    currentUser.name = name;
+    updateAuthUI();
+  } else {
+    showToast(res.data.error || "Update failed", "error");
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Patient Registration
+// -----------------------------------------------------------------------------
+async function handleRegisterPatient(e) {
+  e.preventDefault();
+  const name = document.getElementById("regName").value.trim();
+  const email = document.getElementById("regEmail").value.trim();
+  const phone = document.getElementById("regPhone").value.trim();
+  const age = document.getElementById("regAge").value.trim();
+  const gender = document.getElementById("regGender").value;
+  const password = document.getElementById("regPassword").value.trim() || "password123";
+
+  const res = await apiRequest("/api/patients", {
+    method: "POST",
+    body: JSON.stringify({ name, email, phone, age, gender, password })
+  });
+
+  if (res.ok && res.data.success) {
+    showToast(`Registered successfully! Your Patient ID is #${res.data.patient_id}`, "success");
+    closeModal("registerPatientModal");
+    // Pre-fill login
+    document.getElementById("patientLoginIdent").value = email;
+    document.getElementById("patientLoginPassword").value = password;
+  } else {
+    showToast(res.data.error || "Registration failed", "error");
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Find Doctors Directory
+// -----------------------------------------------------------------------------
+function renderDoctorDirectory() {
+  const container = document.getElementById("doctorsDirectoryList");
+  const query = (document.getElementById("doctorDirectorySearch").value || "").toLowerCase();
+
+  const filtered = globalDoctors.filter(d => 
+    d.name.toLowerCase().includes(query) || d.specialization.toLowerCase().includes(query)
+  );
+
+  if (filtered.length === 0) {
+    container.innerHTML = `<div class="empty-state">No doctors found matching '${escapeHtml(query)}'.</div>`;
+    return;
+  }
+
+  container.innerHTML = filtered.map(d => `
+    <div class="doctor-card-item">
+      <div>
+        <div class="doc-card-head">
+          <div class="doc-avatar-lg">${d.name.charAt(4) || "D"}</div>
+          <div>
+            <strong>${escapeHtml(d.name)}</strong>
+            <div class="doc-qual-badge">${escapeHtml(d.specialization)} &bull; ${d.experience} Yrs Exp</div>
+            <div style="font-size:0.75rem; color:var(--text-secondary); margin-top:2px;">
+              ${escapeHtml(d.qualifications || "MD, MBBS")}
+            </div>
+          </div>
+        </div>
+        <p class="doc-bio-text">${escapeHtml(d.bio || "Dedicated healthcare clinician focused on clinical excellence and patient-centered care.")}</p>
+        <p style="font-size:0.8rem; color:var(--text-secondary);">
+          <i class="fa-solid fa-phone"></i> ${escapeHtml(d.contact)}
+        </p>
+      </div>
+      <div class="mt-3">
+        <button class="btn btn-primary btn-block" onclick="startBookingWithDoctor(${d.id})">
+          <i class="fa-solid fa-calendar-plus"></i> Book Consultation
+        </button>
+      </div>
+    </div>
+  `).join("");
+}
+
+function handleDoctorDirectorySearch() {
+  renderDoctorDirectory();
+}
+
+function startBookingWithDoctor(docId) {
+  showPatientTab("book");
+  selectDoctorForBooking(docId);
+}
+
+// -----------------------------------------------------------------------------
+// DOCTOR PORTAL LOGIC
+// -----------------------------------------------------------------------------
+async function loadDoctorDashboard() {
+  if (!currentUser) return;
+  document.getElementById("doctorGreeting").textContent = `Welcome, ${currentUser.name}`;
+  document.getElementById("doctorSpecialtySubtitle").textContent = `${currentUser.specialization} &bull; Clinical Consultation Console`;
+
+  const res = await apiRequest(`/api/appointments?doctor_id=${currentUser.id}`);
+  if (res.ok && Array.isArray(res.data)) {
+    const appts = res.data;
+    const today = todayStr();
+    const todayQueue = appts.filter(a => a.appointment_date === today && (a.status === "Scheduled" || a.status === "Rescheduled"));
+    const upcoming = appts.filter(a => a.appointment_date >= today && (a.status === "Scheduled" || a.status === "Rescheduled"));
+    const completed = appts.filter(a => a.status === "Completed");
+    const cancelled = appts.filter(a => a.status === "Cancelled");
+
+    document.getElementById("dMetricToday").textContent = todayQueue.length;
+    document.getElementById("dMetricUpcoming").textContent = upcoming.length;
+    document.getElementById("dMetricCompleted").textContent = completed.length;
+    document.getElementById("dMetricCancelled").textContent = cancelled.length;
+    document.getElementById("dQueueCountBadge").textContent = `${todayQueue.length} Waiting Today`;
+
+    renderDoctorDashboardQueue(todayQueue);
+  }
+}
+
+function renderDoctorDashboardQueue(queue) {
+  const container = document.getElementById("doctorDashboardQueueList");
+  if (!queue || queue.length === 0) {
+    container.innerHTML = `<div class="empty-state">No patients waiting in queue today.</div>`;
+    return;
+  }
+  container.innerHTML = queue.map(a => `
+    <div class="appointment-card mb-2">
+      <div class="appt-main">
+        <div class="appt-date-block">
+          <div class="month">${formatMonth(a.appointment_date)}</div>
+          <div class="day">${formatDay(a.appointment_date)}</div>
+          <div class="slot">${a.time_slot}</div>
+        </div>
+        <div class="appt-info">
+          <strong>${escapeHtml(a.patient_name)} (${a.patient_age} yrs &bull; ${a.patient_gender})</strong>
+          <p><i class="fa-solid fa-phone"></i> ${escapeHtml(a.patient_phone)}</p>
+          <p><i class="fa-solid fa-notes-medical"></i> Symptoms: ${escapeHtml(a.notes || "Routine consultation")}</p>
+        </div>
+      </div>
+      <div class="appt-actions">
+        <button class="btn btn-accent btn-outline-sm" onclick="openConsultationModal(${a.id})">
+          <i class="fa-solid fa-stethoscope"></i> Consult & Complete
+        </button>
+      </div>
+    </div>
+  `).join("");
+}
+
+async function loadDoctorQueue() {
+  if (!currentUser) return;
+  const res = await apiRequest(`/api/appointments?doctor_id=${currentUser.id}`);
+  const container = document.getElementById("doctorQueueList");
+  if (res.ok && Array.isArray(res.data)) {
+    const today = todayStr();
+    const queue = res.data.filter(a => a.appointment_date === today && (a.status === "Scheduled" || a.status === "Rescheduled"));
+    if (queue.length === 0) {
+      container.innerHTML = `<div class="empty-state">No scheduled consultations for today.</div>`;
+      return;
+    }
+    container.innerHTML = queue.map(a => `
+      <div class="appointment-card">
+        <div class="appt-main">
+          <div class="appt-date-block">
+            <div class="month">${formatMonth(a.appointment_date)}</div>
+            <div class="day">${formatDay(a.appointment_date)}</div>
+            <div class="slot">${a.time_slot}</div>
+          </div>
+          <div class="appt-info">
+            <strong>${escapeHtml(a.patient_name)} (${a.patient_age} yrs &bull; ${a.patient_gender})</strong>
+            <p><i class="fa-solid fa-phone"></i> ${escapeHtml(a.patient_phone)} &bull; ${escapeHtml(a.patient_email)}</p>
+            <p><i class="fa-solid fa-notes-medical"></i> Symptoms: ${escapeHtml(a.notes || "None specified")}</p>
+          </div>
+        </div>
+        <div class="appt-actions">
+          <button class="btn btn-success" onclick="openConsultationModal(${a.id})">
+            <i class="fa-solid fa-stethoscope"></i> Complete Consultation
+          </button>
+        </div>
+      </div>
+    `).join("");
+  }
+}
+
+async function loadDoctorAllAppointments() {
+  if (!currentUser) return;
+  const res = await apiRequest(`/api/appointments?doctor_id=${currentUser.id}`);
+  const container = document.getElementById("doctorAllAppointmentsList");
+  if (res.ok && Array.isArray(res.data)) {
+    if (res.data.length === 0) {
+      container.innerHTML = `<div class="empty-state">No consultations assigned to you yet.</div>`;
+      return;
+    }
+    container.innerHTML = res.data.map(a => `
+      <div class="appointment-card">
+        <div class="appt-main">
+          <div class="appt-date-block">
+            <div class="month">${formatMonth(a.appointment_date)}</div>
+            <div class="day">${formatDay(a.appointment_date)}</div>
+            <div class="slot">${a.time_slot}</div>
+          </div>
+          <div class="appt-info">
+            <strong>${escapeHtml(a.patient_name)} (${a.patient_age} yrs)</strong>
+            <p><i class="fa-solid fa-phone"></i> ${escapeHtml(a.patient_phone)}</p>
+            <p><i class="fa-regular fa-comment-dots"></i> Reason: ${escapeHtml(a.notes || "General Consultation")}</p>
+            ${a.diagnosis ? `<p class="text-success"><strong>Diagnosis:</strong> ${escapeHtml(a.diagnosis)}</p>` : ''}
+          </div>
+        </div>
+        <div class="appt-actions">
+          <span class="status-badge ${a.status.toLowerCase()}">${a.status}</span>
+          ${(a.status === 'Scheduled' || a.status === 'Rescheduled') ? `
+            <button class="btn btn-outline-sm" onclick="openConsultationModal(${a.id})">
+              <i class="fa-solid fa-stethoscope"></i> Consult
+            </button>
+            <button class="btn btn-outline-sm text-danger" onclick="openCancelModal(${a.id})">
+              <i class="fa-solid fa-ban"></i> Cancel
+            </button>
+          ` : ''}
+          ${a.status === 'Completed' ? `
+            <button class="btn btn-outline-sm" onclick="openClinicalSummaryModal(${a.id})">
+              <i class="fa-solid fa-file-medical"></i> View Summary
+            </button>
+          ` : ''}
+        </div>
+      </div>
+    `).join("");
+  }
+}
+
+async function loadDoctorCompleted() {
+  if (!currentUser) return;
+  const res = await apiRequest(`/api/appointments?doctor_id=${currentUser.id}&status=Completed`);
+  const container = document.getElementById("doctorCompletedList");
+  if (res.ok && Array.isArray(res.data)) {
+    if (res.data.length === 0) {
+      container.innerHTML = `<div class="empty-state">No completed consultations on record.</div>`;
+      return;
+    }
+    container.innerHTML = res.data.map(a => `
+      <div class="appointment-card">
+        <div class="appt-main">
+          <div class="appt-date-block">
+            <div class="month">${formatMonth(a.appointment_date)}</div>
+            <div class="day">${formatDay(a.appointment_date)}</div>
+            <div class="slot">${a.time_slot}</div>
+          </div>
+          <div class="appt-info">
+            <strong>Patient: ${escapeHtml(a.patient_name)}</strong>
+            <p class="text-success"><i class="fa-solid fa-notes-medical"></i> <strong>Diagnosis:</strong> ${escapeHtml(a.diagnosis)}</p>
+            <p style="font-family:monospace; font-size:0.82rem;"><i class="fa-solid fa-prescription"></i> Rx: ${escapeHtml(a.prescription || "None")}</p>
+          </div>
+        </div>
+        <div class="appt-actions">
+          <button class="btn btn-outline-sm" onclick="openClinicalSummaryModal(${a.id})">
+            <i class="fa-solid fa-file-medical"></i> Summary
+          </button>
+        </div>
+      </div>
+    `).join("");
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Doctor Consultation Modal Logic
+// -----------------------------------------------------------------------------
+async function openConsultationModal(apptId) {
+  document.getElementById("consultApptId").value = apptId;
+  document.getElementById("consultDiagnosis").value = "";
+  document.getElementById("consultPrescription").value = "";
+  document.getElementById("consultRecommendations").value = "";
+
+  const res = await apiRequest(`/api/appointments?doctor_id=${currentUser.id}`);
+  if (res.ok && Array.isArray(res.data)) {
+    const a = res.data.find(item => item.id === apptId);
+    if (a) {
+      document.getElementById("consultPatientSummary").innerHTML = `
+        <div class="flex-between">
+          <strong>Patient: ${escapeHtml(a.patient_name)} (${a.patient_age} yrs &bull; ${a.patient_gender})</strong>
+          <span class="status-badge ${a.status.toLowerCase()}">${a.status}</span>
+        </div>
+        <p style="margin-top:4px;"><strong>Symptoms / Reported Reason:</strong> ${escapeHtml(a.notes || "Routine checkup")}</p>
+      `;
+    }
+  }
+  openModal("consultationModal");
+}
+
+async function handleCompleteConsultation(e) {
+  e.preventDefault();
+  const apptId = document.getElementById("consultApptId").value;
+  const diagnosis = document.getElementById("consultDiagnosis").value.trim();
+  const prescription = document.getElementById("consultPrescription").value.trim();
+  const recommendations = document.getElementById("consultRecommendations").value.trim();
+
+  if (!diagnosis) {
+    showToast("Diagnosis is required to complete the appointment.", "error");
+    return;
+  }
+
+  const res = await apiRequest(`/api/appointments/${apptId}/complete`, {
+    method: "POST",
+    body: JSON.stringify({ diagnosis, prescription, recommendations })
+  });
+
+  if (res.ok && res.data.success) {
+    showToast("Consultation completed and clinical notes recorded!", "success");
+    closeModal("consultationModal");
+    loadDoctorDashboard();
+    loadDoctorQueue();
+    loadNotifications();
+  } else {
+    showToast(res.data.error || "Failed to finalize consultation", "error");
+  }
+}
+
+function loadDoctorSchedule() {
+  if (!currentUser) return;
+  const container = document.getElementById("doctorScheduleSummary");
+  container.innerHTML = `
+    <p><strong>Operating Hours:</strong> ${escapeHtml(currentUser.working_hours_start || '09:00 AM')} &ndash; ${escapeHtml(currentUser.working_hours_end || '05:00 PM')}</p>
+    <p><strong>Consultation Slot Length:</strong> ${currentUser.slot_duration_mins || 60} Minutes</p>
+    <p><strong>Status:</strong> <span class="status-badge completed">${currentUser.is_active ? 'Active & Accepting Bookings' : 'Inactive'}</span></p>
+    <p style="margin-top:1rem; font-size:0.85rem; color:var(--text-secondary);">
+      Consultation hours and slot configurations are managed by hospital administration.
+    </p>
+  `;
+}
+
+function loadDoctorProfileForm() {
+  if (!currentUser) return;
+  document.getElementById("docEditSpecialization").value = currentUser.specialization || "";
+  document.getElementById("docEditExperience").value = currentUser.experience || 0;
+  document.getElementById("docEditContact").value = currentUser.contact || "";
+  document.getElementById("docEditQualifications").value = currentUser.qualifications || "";
+  document.getElementById("docEditCertifications").value = currentUser.certifications || "";
+  document.getElementById("docEditBio").value = currentUser.bio || "";
+}
+
+async function handleDoctorProfileUpdate(e) {
+  e.preventDefault();
+  const specialization = document.getElementById("docEditSpecialization").value.trim();
+  const experience = document.getElementById("docEditExperience").value.trim();
+  const contact = document.getElementById("docEditContact").value.trim();
+  const qualifications = document.getElementById("docEditQualifications").value.trim();
+  const certifications = document.getElementById("docEditCertifications").value.trim();
+  const bio = document.getElementById("docEditBio").value.trim();
+
+  const res = await apiRequest(`/api/doctors/${currentUser.id}/profile`, {
+    method: "PUT",
+    body: JSON.stringify({ specialization, experience, contact, qualifications, certifications, bio })
+  });
+
+  if (res.ok && res.data.success) {
+    showToast("Doctor profile updated successfully!", "success");
+    currentUser.specialization = specialization;
+    currentUser.experience = experience;
+    currentUser.qualifications = qualifications;
+    currentUser.bio = bio;
+    loadDoctors();
+  } else {
+    showToast(res.data.error || "Update failed", "error");
+  }
+}
+
+// -----------------------------------------------------------------------------
+// ADMIN PORTAL LOGIC
+// -----------------------------------------------------------------------------
+async function loadAdminOverview() {
+  const res = await apiRequest("/api/admin/analytics");
+  if (res.ok && res.data) {
+    const s = res.data;
+    document.getElementById("admStatPatients").textContent = s.patients || 0;
+    document.getElementById("admStatDoctors").textContent = s.active_doctors || 0;
+    document.getElementById("admStatScheduled").textContent = s.scheduled || 0;
+    document.getElementById("admStatCompleted").textContent = s.completed || 0;
+
+    // Render Specialization Breakdown
+    const specContainer = document.getElementById("adminSpecializationBreakdown");
+    if (s.specialization_distribution && s.specialization_distribution.length > 0) {
+      specContainer.innerHTML = s.specialization_distribution.map(d => `
+        <div style="margin-bottom:0.85rem;">
+          <div class="flex-between" style="font-size:0.85rem; font-weight:600; margin-bottom:4px;">
+            <span>${escapeHtml(d.specialization)}</span>
+            <span>${d.count} Appointments</span>
+          </div>
+          <div style="background:#e2e8f0; border-radius:999px; height:8px; overflow:hidden;">
+            <div style="background:var(--primary-blue); height:8px; width:${Math.min(100, d.count * 15)}%;"></div>
+          </div>
+        </div>
+      `).join("");
+    } else {
+      specContainer.innerHTML = `<div class="empty-state">No department statistics available.</div>`;
+    }
+
+    // Render Doctor Workload
+    const docContainer = document.getElementById("adminDoctorWorkloadList");
+    if (s.doctor_workload && s.doctor_workload.length > 0) {
+      docContainer.innerHTML = s.doctor_workload.map(d => `
+        <div class="flex-between mb-2 pb-2" style="border-bottom:1px solid #edf2f7;">
+          <div>
+            <strong>${escapeHtml(d.name)}</strong>
+            <span style="font-size:0.75rem; color:var(--text-secondary); display:block;">${escapeHtml(d.specialization)}</span>
+          </div>
+          <div style="text-align:right;">
+            <span class="status-badge completed">${d.completed_count || 0} Completed</span>
+            <span style="font-size:0.75rem; color:var(--text-secondary); display:block;">${d.total_consultations || 0} Total</span>
+          </div>
+        </div>
+      `).join("");
+    }
+  }
+}
+
+async function loadAdminDoctors() {
+  const res = await apiRequest("/api/doctors?include_inactive=1");
+  const tbody = document.getElementById("adminDoctorsTbody");
+  if (res.ok && Array.isArray(res.data)) {
+    tbody.innerHTML = res.data.map(d => `
+      <tr>
+        <td>#${d.id}</td>
+        <td><strong>${escapeHtml(d.name)}</strong></td>
+        <td>${escapeHtml(d.specialization)}</td>
+        <td>${d.experience} Yrs</td>
+        <td>${escapeHtml(d.working_hours_start || '09:00 AM')} &ndash; ${escapeHtml(d.working_hours_end || '05:00 PM')}</td>
+        <td>
+          <span class="status-badge ${d.is_active ? 'completed' : 'cancelled'}">
+            ${d.is_active ? 'Active' : 'Inactive'}
+          </span>
+        </td>
+        <td>
+          <button class="btn btn-outline-sm" onclick="openEditDoctorScheduleModal(${d.id}, '${escapeHtml(d.name)}')">
+            <i class="fa-solid fa-clock"></i> Schedule
+          </button>
+          <button class="btn btn-outline-sm" onclick="toggleDoctorStatus(${d.id}, ${d.is_active ? 0 : 1})">
+            ${d.is_active ? 'Deactivate' : 'Activate'}
+          </button>
+        </td>
+      </tr>
+    `).join("");
+  }
+}
+
+async function handleAddDoctor(e) {
+  e.preventDefault();
+  const name = document.getElementById("docAddName").value.trim();
+  const specialization = document.getElementById("docAddSpec").value.trim();
+  const experience = document.getElementById("docAddExp").value.trim();
+  const contact = document.getElementById("docAddContact").value.trim();
+  const password = document.getElementById("docAddPassword").value.trim() || "password123";
+  const qualifications = document.getElementById("docAddQual").value.trim();
+  const certifications = document.getElementById("docAddCert").value.trim();
+  const bio = document.getElementById("docAddBio").value.trim();
+
+  const res = await apiRequest("/api/doctors", {
+    method: "POST",
+    body: JSON.stringify({ name, specialization, experience, contact, password, qualifications, certifications, bio })
+  });
+
+  if (res.ok && res.data.success) {
+    showToast(res.data.message || "Doctor added successfully!", "success");
+    closeModal("addDoctorModal");
+    loadAdminDoctors();
+    loadDoctors();
+  } else {
+    showToast(res.data.error || "Failed to add doctor", "error");
+  }
+}
+
+function openEditDoctorScheduleModal(docId, docName) {
+  document.getElementById("scheduleDoctorId").value = docId;
+  document.getElementById("scheduleDoctorNamePrompt").textContent = `Configuring consultation schedule for ${docName}`;
+  openModal("editDoctorScheduleModal");
+}
+
+async function handleDoctorScheduleSubmit(e) {
+  e.preventDefault();
+  const docId = document.getElementById("scheduleDoctorId").value;
+  const start = document.getElementById("schedStart").value;
+  const end = document.getElementById("schedEnd").value;
+  const duration = document.getElementById("schedDuration").value;
+
+  const res = await apiRequest(`/api/doctors/${docId}/schedule`, {
+    method: "PUT",
+    body: JSON.stringify({ working_hours_start: start, working_hours_end: end, slot_duration_mins: parseInt(duration) })
+  });
+
+  if (res.ok && res.data.success) {
+    showToast("Doctor working hours updated successfully!", "success");
+    closeModal("editDoctorScheduleModal");
+    loadAdminDoctors();
+  } else {
+    showToast(res.data.error || "Schedule update failed", "error");
+  }
+}
+
+async function toggleDoctorStatus(docId, newStatus) {
+  const res = await apiRequest(`/api/doctors/${docId}/status`, {
+    method: "PUT",
+    body: JSON.stringify({ is_active: newStatus })
+  });
+  if (res.ok && res.data.success) {
+    showToast("Doctor availability status updated.", "info");
+    loadAdminDoctors();
+    loadDoctors();
+  }
+}
+
+async function loadAdminPatients() {
+  const res = await apiRequest("/api/patients");
+  const tbody = document.getElementById("adminPatientsTbody");
+  if (res.ok && Array.isArray(res.data)) {
+    globalPatients = res.data;
+    renderAdminPatientsTable();
+  }
+}
+
+function renderAdminPatientsTable() {
+  const tbody = document.getElementById("adminPatientsTbody");
+  const q = (document.getElementById("adminPatientSearch")?.value || "").toLowerCase();
+  const filtered = globalPatients.filter(p => 
+    p.name.toLowerCase().includes(q) || p.email.toLowerCase().includes(q) || p.phone.includes(q)
+  );
+
+  tbody.innerHTML = filtered.map(p => `
     <tr>
       <td>#${p.id}</td>
       <td><strong>${escapeHtml(p.name)}</strong></td>
       <td>${escapeHtml(p.email)}</td>
       <td>${escapeHtml(p.phone)}</td>
-      <td>${p.age}</td>
-      <td>${escapeHtml(p.gender)}</td>
+      <td>${p.age} yrs &bull; ${p.gender}</td>
+      <td>
+        <span class="status-badge ${p.status === 'Active' ? 'completed' : 'cancelled'}">
+          ${p.status || 'Active'}
+        </span>
+      </td>
+      <td>
+        <button class="btn btn-outline-sm" onclick="togglePatientStatus(${p.id}, '${p.status === 'Active' ? 'Inactive' : 'Active'}')">
+          ${p.status === 'Active' ? 'Deactivate' : 'Activate'}
+        </button>
+      </td>
     </tr>
   `).join("");
 }
 
-async function loadAdminAuditLogs() {
-  const tbody = document.getElementById("adminAuditTableBody");
-  if (!tbody) return;
-  try {
-    const res = await fetch("/api/history", { headers: getAuthHeaders() });
-    const data = await res.json();
-    if (!data || data.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="9" class="text-center empty-hint">No audit events recorded yet.</td></tr>`;
-      return;
-    }
-    tbody.innerHTML = data.map(l => `
+function handleAdminPatientSearch() {
+  renderAdminPatientsTable();
+}
+
+async function togglePatientStatus(patientId, newStatus) {
+  const res = await apiRequest(`/api/patients/${patientId}/status`, {
+    method: "PUT",
+    body: JSON.stringify({ status: newStatus })
+  });
+  if (res.ok && res.data.success) {
+    showToast(`Patient status changed to ${newStatus}`, "info");
+    loadAdminPatients();
+  }
+}
+
+async function loadAdminAppointments() {
+  const status = document.getElementById("adminApptStatusFilter")?.value || "";
+  let url = "/api/appointments";
+  if (status) url += `?status=${status}`;
+
+  const res = await apiRequest(url);
+  const tbody = document.getElementById("adminAppointmentsTbody");
+  if (res.ok && Array.isArray(res.data)) {
+    tbody.innerHTML = res.data.map(a => `
       <tr>
-        <td>#${l.id}</td>
-        <td>#${l.appointment_id}</td>
-        <td>${escapeHtml(l.patient_name)}</td>
-        <td>${escapeHtml(l.doctor_name)}</td>
-        <td>${l.previous_status ? `<span class="status-badge status-${l.previous_status.toLowerCase()}">${l.previous_status}</span>` : '<span class="empty-hint">None</span>'}</td>
-        <td><span class="status-badge status-${l.new_status.toLowerCase()}">${l.new_status}</span></td>
-        <td><strong>${escapeHtml(l.changed_by)}</strong></td>
-        <td>${escapeHtml(l.reason || "-")}</td>
-        <td><small>${l.timestamp ? l.timestamp.replace("T", " ").substring(0, 19) : ""}</small></td>
+        <td>#${a.id}</td>
+        <td><strong>${a.appointment_date}</strong><br><span style="font-size:0.75rem; color:var(--text-secondary);">${a.time_slot}</span></td>
+        <td>${escapeHtml(a.patient_name)}</td>
+        <td>${escapeHtml(a.doctor_name)}</td>
+        <td><span class="status-badge ${a.status.toLowerCase()}">${a.status}</span></td>
+        <td>${escapeHtml(a.notes || "None")}</td>
+        <td>
+          <button class="btn btn-outline-sm" onclick="openClinicalSummaryModal(${a.id})">
+            <i class="fa-solid fa-file-medical"></i> View
+          </button>
+        </td>
       </tr>
     `).join("");
-  } catch (err) {
-    console.error("Error loading audit logs:", err);
   }
 }
 
-// ============================================================================
-// PATIENT REGISTRATION MODAL
-// ============================================================================
-async function handleRegisterPatient(e) {
-  e.preventDefault();
-  const name = document.getElementById("regName").value;
-  const email = document.getElementById("regEmail").value;
-  const phone = document.getElementById("regPhone").value;
-  const age = document.getElementById("regAge").value;
-  const gender = document.getElementById("regGender").value;
-
-  try {
-    const res = await fetch("/api/patients", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, email, phone, age, gender })
-    });
-    const result = await res.json();
-
-    if (result.success) {
-      showToast(result.message, "success");
-      closeModal("registerPatientModal");
-      document.getElementById("patientRegisterForm").reset();
-      await loadPatients();
-      loggedInPatient = result.patient;
-      localStorage.setItem("hms_patient", JSON.stringify(loggedInPatient));
-      updateAuthViews();
-      loadSummaryStats();
-    } else {
-      showToast(result.error, "error");
-    }
-  } catch (err) {
-    showToast("Error registering patient.", "error");
-  }
-}
-
-// ============================================================================
-// RESCHEDULE MODAL
-// ============================================================================
-function openRescheduleModalById(apptId, role) {
-  const appt = appointmentsCache[apptId];
-  if (!appt) return;
-  document.getElementById("rescheduleApptId").value = appt.id;
-  document.getElementById("rescheduleDocId").value = appt.doctor_id;
-  document.getElementById("rescheduleChangedBy").value = role;
-  document.getElementById("rescheduleDetailsText").innerHTML = `
-    <strong>Appointment #${appt.id}:</strong> ${escapeHtml(appt.patient_name)} with ${escapeHtml(appt.doctor_name)}<br>
-    <strong>Current Booking:</strong> ${appt.appointment_date} at ${appt.time_slot}
-  `;
-  document.getElementById("rescheduleDate").value = appt.appointment_date;
-  loadDoctorSlotsForReschedule();
-  openModal("rescheduleModal");
-}
-
-async function loadDoctorSlotsForReschedule() {
-  const docId = document.getElementById("rescheduleDocId").value;
-  const dateStr = document.getElementById("rescheduleDate").value;
-  const container = document.getElementById("rescheduleSlotPicker");
-  const hiddenInput = document.getElementById("rescheduleSelectedSlot");
-
-  hiddenInput.value = "";
-  if (!docId || !dateStr) return;
-
-  try {
-    const res = await fetch(`/api/doctors/${docId}/slots?date=${dateStr}`);
-    const data = await res.json();
-    const slots = data.slots || [];
-
-    container.innerHTML = slots.map(s => {
-      if (s.available) {
-        return `<span class="slot-pill available" onclick="selectRescheduleSlot('${s.slot}', this)">${s.slot}</span>`;
-      } else {
-        return `<span class="slot-pill booked" title="Booked">${s.slot} (Booked)</span>`;
-      }
-    }).join("");
-  } catch (err) {
-    container.innerHTML = `<div class="empty-hint text-danger">Error loading slots</div>`;
-  }
-}
-
-function selectRescheduleSlot(slot, element) {
-  document.querySelectorAll("#rescheduleSlotPicker .slot-pill").forEach(p => p.classList.remove("selected"));
-  element.classList.add("selected");
-  document.getElementById("rescheduleSelectedSlot").value = slot;
-}
-
-async function handleConfirmReschedule(e) {
-  e.preventDefault();
-  const apptId = document.getElementById("rescheduleApptId").value;
-  const role = document.getElementById("rescheduleChangedBy").value;
-  const newDate = document.getElementById("rescheduleDate").value;
-  const newSlot = document.getElementById("rescheduleSelectedSlot").value;
-  const reason = document.getElementById("rescheduleReason").value;
-
-  if (!newSlot) {
-    showToast("Please select an available time slot.", "error");
-    return;
-  }
-
-  try {
-    const res = await fetch(`/api/appointments/${apptId}/reschedule`, {
-      method: "POST",
-      headers: getAuthHeaders(),
-      body: JSON.stringify({
-        new_date: newDate,
-        new_time_slot: newSlot,
-        reason: reason,
-        changed_by: `${role} (${role === 'Patient' ? loggedInPatient?.name : loggedInDoctor?.name || 'User'})`
-      })
-    });
-    const result = await res.json();
-
-    if (result.success) {
-      showToast(result.message, "success");
-      closeModal("rescheduleModal");
-      document.getElementById("rescheduleForm").reset();
-      updateAuthViews();
-      loadSummaryStats();
-    } else {
-      showToast(result.error, "error");
-    }
-  } catch (err) {
-    showToast("Failed to reschedule appointment.", "error");
-  }
-}
-
-// ============================================================================
-// COMPLETE MODAL (Diagnosis, Prescription, Recommendations)
-// ============================================================================
-function openCompleteModalById(apptId) {
-  const appt = appointmentsCache[apptId];
-  if (!appt) return;
-  document.getElementById("completeApptId").value = appt.id;
-  document.getElementById("completeDetailsText").innerHTML = `
-    Completing clinical consultation for: <strong>${escapeHtml(appt.patient_name)}</strong> (Appt #${appt.id})
-  `;
-  document.getElementById("completeDiagnosis").value = "";
-  document.getElementById("completePrescription").value = "";
-  document.getElementById("completeRecommendations").value = "";
-  openModal("completeModal");
-}
-
-async function handleConfirmComplete(e) {
-  e.preventDefault();
-  const apptId = document.getElementById("completeApptId").value;
-  const diag = document.getElementById("completeDiagnosis").value.trim();
-  const rx = document.getElementById("completePrescription").value.trim();
-  const rec = document.getElementById("completeRecommendations").value.trim();
-
-  if (!diag) {
-    showToast("Diagnosis is required.", "error");
-    return;
-  }
-
-  try {
-    const res = await fetch(`/api/appointments/${apptId}/complete`, {
-      method: "POST",
-      headers: getAuthHeaders(),
-      body: JSON.stringify({
-        diagnosis: diag,
-        prescription: rx,
-        recommendations: rec,
-        changed_by: loggedInDoctor ? `Dr. ${loggedInDoctor.name}` : "Doctor"
-      })
-    });
-    const result = await res.json();
-
-    if (result.success) {
-      showToast(result.message, "success");
-      closeModal("completeModal");
-      updateAuthViews();
-      loadSummaryStats();
-    } else {
-      showToast(result.error, "error");
-    }
-  } catch (err) {
-    showToast("Failed to complete appointment.", "error");
-  }
-}
-
-// ============================================================================
-// CANCEL MODAL
-// ============================================================================
-function openCancelModalById(apptId, role) {
-  const appt = appointmentsCache[apptId];
-  if (!appt) return;
-  document.getElementById("cancelApptId").value = appt.id;
-  document.getElementById("cancelByRole").value = role;
-  document.getElementById("cancelDetailsText").innerHTML = `
-    Are you sure you want to cancel appointment <strong>#${appt.id}</strong> (${escapeHtml(appt.patient_name)} with ${escapeHtml(appt.doctor_name)})?
-  `;
-  document.getElementById("cancelReason").value = "";
-  openModal("cancelModal");
-}
-
-async function handleConfirmCancel(e) {
-  e.preventDefault();
-  const apptId = document.getElementById("cancelApptId").value;
-  const role = document.getElementById("cancelByRole").value;
-  const reason = document.getElementById("cancelReason").value;
-
-  try {
-    const res = await fetch(`/api/appointments/${apptId}/cancel`, {
-      method: "POST",
-      headers: getAuthHeaders(),
-      body: JSON.stringify({
-        reason: reason,
-        cancelled_by: `${role} (${role === 'Patient' ? loggedInPatient?.name : loggedInDoctor?.name || 'User'})`
-      })
-    });
-    const result = await res.json();
-
-    if (result.success) {
-      showToast(result.message, "success");
-      closeModal("cancelModal");
-      updateAuthViews();
-      loadSummaryStats();
-    } else {
-      showToast(result.error, "error");
-    }
-  } catch (err) {
-    showToast("Failed to cancel appointment.", "error");
-  }
-}
-
-// ============================================================================
-// VIEW CLINICAL NOTES MODAL
-// ============================================================================
-function viewClinicalNotesById(apptId) {
-  const appt = appointmentsCache[apptId];
-  if (!appt) return;
-
-  const container = document.getElementById("clinicalDetailsBody");
-  if (!container) return;
-
-  container.innerHTML = `
-    <div class="modal-highlight">
-      <strong>Appointment #${appt.id}</strong><br>
-      Patient: <strong>${escapeHtml(appt.patient_name)}</strong> | Doctor: <strong>${escapeHtml(appt.doctor_name)}</strong><br>
-      Date: <strong>${appt.appointment_date}</strong> at <strong>${appt.time_slot}</strong>
-    </div>
-    ${appt.notes ? `
-      <div class="clinical-detail-item" style="border-left-color: #0284c7;">
-        <strong style="color: #0284c7;"><i class="fa-solid fa-notes-medical"></i> Reason for Visit / Symptoms:</strong>
-        <p>${escapeHtml(appt.notes)}</p>
+async function loadAdminAnalytics() {
+  const res = await apiRequest("/api/admin/analytics");
+  const container = document.getElementById("adminAnalyticsContainer");
+  if (res.ok && res.data) {
+    const s = res.data;
+    container.innerHTML = `
+      <div class="two-col-grid">
+        <div class="panel-card">
+          <div class="panel-header"><h3>Consultation Status Distribution</h3></div>
+          <div class="panel-body">
+            <p><strong>Scheduled Consultations:</strong> ${s.scheduled} visits</p>
+            <p><strong>Completed Consultations:</strong> ${s.completed} visits</p>
+            <p><strong>Cancelled Consultations:</strong> ${s.cancelled} visits</p>
+            <p><strong>Rescheduled Consultations:</strong> ${s.rescheduled} visits</p>
+          </div>
+        </div>
+        <div class="panel-card">
+          <div class="panel-header"><h3>Hospital Capacity Overview</h3></div>
+          <div class="panel-body">
+            <p><strong>Total Registered Patients:</strong> ${s.patients}</p>
+            <p><strong>Active Doctors:</strong> ${s.active_doctors} of ${s.doctors}</p>
+            <p><strong>Total Cumulative Consultations:</strong> ${s.appointments}</p>
+          </div>
+        </div>
       </div>
-    ` : ''}
-    ${appt.diagnosis ? `
-      <div class="clinical-detail-item">
-        <strong><i class="fa-solid fa-stethoscope"></i> Clinical Diagnosis:</strong>
-        <p>${escapeHtml(appt.diagnosis)}</p>
-      </div>
-    ` : ''}
-    ${appt.prescription ? `
-      <div class="clinical-detail-item">
-        <strong><i class="fa-solid fa-prescription"></i> Prescription & Medication:</strong>
-        <p>${escapeHtml(appt.prescription)}</p>
-      </div>
-    ` : ''}
-    ${appt.recommendations ? `
-      <div class="clinical-detail-item">
-        <strong><i class="fa-solid fa-lightbulb"></i> Clinical Advice & Recommendations:</strong>
-        <p>${escapeHtml(appt.recommendations)}</p>
-      </div>
-    ` : ''}
-    ${appt.cancellation_reason ? `
-      <div class="clinical-detail-item" style="border-left-color: #dc2626;">
-        <strong style="color: #dc2626;"><i class="fa-solid fa-ban"></i> Cancellation Reason:</strong>
-        <p>${escapeHtml(appt.cancellation_reason)}</p>
-      </div>
-    ` : ''}
-    ${!appt.diagnosis && !appt.prescription && !appt.recommendations && !appt.cancellation_reason ? `
-      <p class="empty-hint">No additional clinical notes recorded for this visit.</p>
-    ` : ''}
-  `;
-
-  openModal("clinicalDetailsModal");
+    `;
+  }
 }
 
-// ============================================================================
-// MODAL & TOAST HELPERS
-// ============================================================================
+async function loadAdminAuditLogs() {
+  const res = await apiRequest("/api/history");
+  const tbody = document.getElementById("adminAuditTbody");
+  if (res.ok && Array.isArray(res.data)) {
+    tbody.innerHTML = res.data.map(h => `
+      <tr>
+        <td>#${h.id}</td>
+        <td>#${h.appointment_id}</td>
+        <td>${escapeHtml(h.previous_status || 'None')} &rarr; <strong>${escapeHtml(h.new_status)}</strong></td>
+        <td>${escapeHtml(h.changed_by)} <span style="font-size:0.72rem; color:var(--text-secondary);">(${escapeHtml(h.role || 'System')})</span></td>
+        <td>${escapeHtml(h.reason || 'None')}</td>
+        <td style="font-size:0.75rem; color:var(--text-secondary);">${formatTimestamp(h.timestamp)}</td>
+      </tr>
+    `).join("");
+  }
+}
+
+// -----------------------------------------------------------------------------
+// UI Utilities: Modals, Toasts, Formatting
+// -----------------------------------------------------------------------------
 function openModal(id) {
-  const m = document.getElementById(id);
-  if (m) m.classList.add("show");
+  const el = document.getElementById(id);
+  if (el) el.classList.add("show");
 }
 
 function closeModal(id) {
-  const m = document.getElementById(id);
-  if (m) m.classList.remove("show");
+  const el = document.getElementById(id);
+  if (el) el.classList.remove("show");
 }
 
-window.onclick = function(event) {
-  if (event.target.classList.contains("modal")) {
-    event.target.classList.remove("show");
-  }
-};
-
-function showToast(msg, type = "info") {
-  const toast = document.getElementById("toast");
-  if (!toast) return;
-  toast.className = `toast ${type} show`;
-  const icon = type === "success" ? "fa-circle-check" : type === "error" ? "fa-circle-xmark" : "fa-circle-info";
-  toast.innerHTML = `<i class="fa-solid ${icon}"></i> <span>${escapeHtml(msg)}</span>`;
-
+function showToast(message, type = "info") {
+  const container = document.getElementById("toastContainer");
+  const toast = document.createElement("div");
+  toast.className = `toast ${type}`;
+  toast.innerHTML = `
+    <i class="fa-solid ${type === 'success' ? 'fa-circle-check text-success' : type === 'error' ? 'fa-circle-exclamation text-danger' : 'fa-circle-info'}"></i>
+    <span>${escapeHtml(message)}</span>
+  `;
+  container.appendChild(toast);
   setTimeout(() => {
-    toast.classList.remove("show");
+    toast.style.opacity = "0";
+    toast.style.transform = "translateX(100%)";
+    toast.style.transition = "all 0.3s ease";
+    setTimeout(() => toast.remove(), 300);
   }, 4000);
 }
 
-function escapeHtml(str) {
+function todayStr() {
+  return new Date().toISOString().split("T")[0];
+}
+
+function formatMonth(dateStr) {
+  if (!dateStr) return "";
+  const d = new Date(dateStr + "T00:00:00");
+  return d.toLocaleString("default", { month: "short" });
+}
+
+function formatDay(dateStr) {
+  if (!dateStr) return "";
+  const d = new Date(dateStr + "T00:00:00");
+  return d.getDate();
+}
+
+function formatTimestamp(isoStr) {
+  if (!isoStr) return "";
+  try {
+    const d = new Date(isoStr);
+    return d.toLocaleString();
+  } catch (e) {
+    return isoStr;
+  }
+}
+
+function capitalize(str) {
   if (!str) return "";
+  return str.charAt(0).toUpperCase() + str.slice(1);
+}
+
+function escapeHtml(str) {
+  if (str === null || str === undefined) return "";
   return String(str)
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")

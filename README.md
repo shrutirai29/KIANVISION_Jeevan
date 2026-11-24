@@ -1,85 +1,186 @@
-# Smart Healthcare Appointment & Management System
-
-A robust, enterprise-grade Healthcare Appointment and Clinical Management System built with Python, SQLite, and Flask. The system supports both an **Interactive Console/CLI Menu-Driven Portal** and a **Modern Web Application GUI**, with strict **Role-Based Access Control (RBAC)** across three distinct user roles: **Admin**, **Doctor**, and **Patient**.
-
----
-
-## 🌟 Feature Checklist & Implementation Mapping
-
-All 10 required features are fully implemented, role-secured, and verified with automated tests:
-
-| # | Feature | CLI Implementation | Web App Implementation | Service & DB Layer |
-|---|---------|-------------------|------------------------|--------------------|
-| **1** | **Patient Registration** | Role 3 -> Option 1 (`name`, `email`, `phone`, `age`, `gender`) | Modern modal with instant validation and account auto-login | `HealthcareService.register_patient` |
-| **2** | **Doctor Management** | Admin Portal -> Option 1 (`name`, `specialization`, `experience`, `contact`) | Admin Console -> "Add New Doctor" Form | `HealthcareService.add_doctor` (Admin-restricted) |
-| **3** | **Search Doctor** | Option 4 / Patient Menu Option 1 (by name or specialty) | Real-time live search filter & doctor directory | `HealthcareService.search_doctors` |
-| **4** | **Book Appointment** | Patient Menu -> Option 2 (checks doctor availability & slots) | Visual date & slot-picker with live open/booked badges | `HealthcareService.book_appointment` |
-| **5** | **View Appointments** | Isolated by logged-in role (Upcoming, Previous, All) | Tabbed filters (Upcoming, History, All) with status badges | `HealthcareService.get_appointments` |
-| **6** | **Cancel Appointment** | Self-service cancellation with mandatory reason | One-click cancel button with modal confirmation & reason | `HealthcareService.cancel_appointment` |
-| **7** | **Appointment Status** | Scheduled, Completed, Cancelled, Rescheduled with immutability locks | Color-coded status badges & transition handlers | `HealthcareService.update_appointment_status` |
-| **8** | **Menu/Role-Based System** | Authenticated portals for Admin (`admin123`), Doctor, and Patient | Role switcher with real session login and data isolation | `authenticate_user` & RBAC headers/payloads |
-| **9** | **Input Validation** | Email regex, 10-15 digit phone, positive age, slot conflict prevention | Client & server-side validation + duplicate checks | `validators.py` & conflict checks in SQL |
-| **10**| **Appointment History** | Audit log with timestamps, past appointments table | Full audit trail table & past appointment filters | `appointment_history` table & audit query |
+# KIANVISION HEALTH — Smart Healthcare Appointment & Management System
+> **Care, Connected. Healthcare, Simplified.**  
+> An Enterprise-Grade, HIPAA-Ready Clinical Consultation & Hospital Management SaaS Platform.
 
 ---
 
-## 🔒 Role-Based Access Control (RBAC) Guarantees
+## 🏥 Project Overview
 
-1. **Patient Boundary:**
-   - Can only book appointments for themselves.
-   - Can only view their own appointments and consultation history.
-   - Can only cancel or reschedule their own visits.
-   - Cannot mark appointments as completed or add doctors.
-2. **Doctor Boundary:**
-   - Can only view and manage appointments assigned to them.
-   - Can view patient details and submitted symptoms.
-   - Can complete visits by entering clinical **Diagnosis**, **Prescription**, and **Recommendations**.
-   - Cannot modify appointments belonging to other doctors.
-3. **Admin Boundary:**
-   - Hospital-wide master access protected by admin authentication (Default: `admin123`).
-   - Can add new doctors, view all patients and doctors, oversee master appointments, and inspect the full system audit trail.
+**KIANVISION HEALTH** is a full-stack, secure, modern healthcare management system designed for hospitals, clinical practices, and multi-specialty healthcare networks. It provides a complete digital experience for **Patients**, **Doctors**, and **Hospital Administrators**, accessible via an intuitive **Web Application** and an interactive **Python Terminal CLI**, both operating synchronously on the same underlying SQLite database.
 
 ---
 
-## 🔄 Appointment Lifecycle & Immutability Rules
+## 🏗️ System Architecture
 
-- **Scheduled $\rightarrow$ Completed:** Doctor records clinical notes. Once completed, the record is **permanently locked** against cancellation, rescheduling, or modification.
-- **Scheduled $\rightarrow$ Cancelled:** Patient or doctor provides cancellation reason. The appointment slot is **immediately released** for other patients to book. Cancelled visits cannot be cancelled again or rescheduled.
-- **Scheduled $\rightarrow$ Rescheduled $\rightarrow$ Scheduled:** Moves visit to a new open date and slot while validating against doctor and patient conflicts.
+The project preserves a clean, modular, and maintainable architecture:
+
+- **Backend Framework**: Python 3.11+ / Flask RESTful API (`app.py`).
+- **Business Logic Layer**: `HealthcareService` in `services.py` encapsulating role-based access control, atomic transaction locking, and clinical validation.
+- **Database Layer**: SQLite 3 (`healthcare.db`) via `database.py` with foreign key enforcement (`PRAGMA foreign_keys = ON`), dynamic migrations (`migrate_db`), and query indexing.
+- **Security Engine**:
+  - Werkzeug scrypt password hashing (`generate_password_hash`, `check_password_hash`).
+  - Signed server-side Flask session cookies (`HttpOnly`, `SameSite=Lax`).
+  - Per-session cryptographic CSRF tokens (`X-CSRF-Token`).
+  - In-memory rate limiting against brute-force login attempts (5 attempts / 5 minutes).
+  - Strict server-side RBAC decorators (`@login_required`, `@role_required`).
+- **Web Frontend**:
+  - Modern Single-Page Application (SPA) architecture in `templates/index.html`.
+  - Vanilla JavaScript (`static/js/app.js`) with asynchronous state management, skeleton loaders, and toast notifications.
+  - Custom Healthcare SaaS CSS Design System (`static/css/style.css`) using the official KIANVISION palette (Primary Navy `#102A43`, Clinical Blue `#247BA0`, Healthcare Teal `#16A085`, Soft Mint `#DFF5EF`).
+- **Terminal CLI Interface**: Menu-driven terminal console (`main.py`) providing full administrative, physician, and patient capabilities.
+- **Automated Verification**: Comprehensive test suites in `tests/test_system.py` (20 required scenarios) and `tests/test_e2e.py` (8-step end-to-end clinical lifecycle).
+
+---
+
+## 🌟 Core Features & Role Capabilities
+
+### 1. 👤 Patient Portal
+- **Secure Registration & Authentication**: Full profile registration with age, gender, phone, email, and password hashing.
+- **Interactive Guided Booking**: Real-time specialist search, interactive calendar, and dynamically rendered consultation slots.
+- **Appointment Management**: View upcoming vs. past visits, self-service cancellation with mandatory reason, and conflict-checked rescheduling.
+- **Prescription & Clinical Records**: View verified diagnoses, dosage instructions, and attending clinician notes.
+- **Printable Clinical Summary**: Generate official consultation records with clinic information and mandatory clinical disclaimer.
+- **Profile Management**: Update contact details, age, gender, and password.
+
+### 2. 🩺 Doctor Portal
+- **Consultation Queue**: Real-time queue of scheduled patients with symptom previews.
+- **Clinical Notes Recording**: Finalize consultations with required **Diagnosis**, **Prescription**, and **Recommendations**.
+- **Immutable Records**: Once completed by the attending doctor, appointments are permanently locked against future alterations.
+- **Schedule Overview**: Review configured operating hours and slot durations.
+- **Doctor Profile Management**: Update qualifications, board certifications, and clinical biography.
+
+### 3. 🛡️ Hospital Administrator Portal
+- **Operational Overview**: Real-time hospital metrics (registered patients, active doctors, scheduled, completed, and cancelled visits).
+- **Doctor Management**: Add new doctors, configure working hours (`09:00 AM - 05:00 PM`), and toggle doctor availability (`Active` / `Inactive`).
+- **Patient Directory**: Search patients and manage account status.
+- **Appointment Overseer**: Filter appointments by status, physician, patient, and date.
+- **Operational Analytics**: Visual specialization distribution, doctor workload breakdown, and completion rate analytics.
+- **Append-Only Audit Trail**: Immutable log of every appointment status transition, acting user, reason, and timestamp.
+- **One-Click CSV Export**: Export hospital appointments and complete audit logs in CSV format.
+
+---
+
+## 🎨 Design System & Color Palette
+
+KIANVISION HEALTH follows a custom enterprise healthcare design system:
+
+| Role / Element | Color Variable | Hex Code | Purpose |
+| :--- | :--- | :--- | :--- |
+| **Primary Navy** | `--primary` | `#102A43` | Main header, text headings, branding |
+| **Clinical Blue** | `--primary-blue` | `#247BA0` | Primary buttons, active tabs, calendar badges |
+| **Healthcare Teal** | `--accent` | `#16A085` | Success indicators, verified prescriptions |
+| **Soft Mint** | `--mint` | `#DFF5EF` | Background accents, selected pills, badges |
+| **Main Background** | `--background` | `#F5F8FC` | Application viewport background |
+| **Card Surface** | `--surface` | `#FFFFFF` | Elevating panels, cards, modals |
+| **Primary Text** | `--text-primary`| `#102A43` | High-contrast readable typography |
+| **Secondary Text**| `--text-secondary`| `#627D98` | Subtitles, labels, hints |
+| **Borders** | `--border` | `#D9E2EC` | Clean division lines and input borders |
+
+---
+
+## 🔒 Security & Data Integrity Safeguards
+
+1. **Strict Server-Side Authorization**: Client-controlled role headers (`X-User-Role`, `X-User-Id`) are never trusted for cookie sessions; user identity is strictly retrieved from verified server-side session cookies.
+2. **Atomic Double-Booking Prevention**: Database operations execute inside atomic SQLite `BEGIN IMMEDIATE` transactions to prevent race conditions during concurrent booking requests.
+3. **Slot Release**: When an appointment is cancelled, its slot is immediately released and made available for other patients.
+4. **Completed Visit Immutability**: Completed appointments cannot be cancelled, rescheduled, or overwritten.
+5. **Rate Limiting**: Authentication routes are protected by IP and identifier rate limiting (max 5 failed attempts per 5-minute window).
+6. **CSRF Protection**: All state-changing requests (POST, PUT, DELETE) require a cryptographically verified `X-CSRF-Token` header.
+7. **Environment Secrets**: Secrets, admin passwords, and database paths are loaded from environment variables with safe development defaults.
 
 ---
 
 ## 🚀 Quick Start Guide
 
-### Option 1: Web Application (Live at http://127.0.0.1:5000)
-Run the web application server:
-```powershell
+### Prerequisites
+- Python 3.10+ installed
+- SQLite3 (included with Python)
+
+### 1. Installation
+Clone the repository and install dependencies:
+```bash
+git clone https://github.com/shrutirai29/KIANVISION_health.git
+cd KIANVISION_health
+pip install -r requirements.txt
+```
+
+### 2. Environment Configuration
+Copy `.env.example` to `.env` (optional for local development; defaults are provided):
+```bash
+cp .env.example .env
+```
+
+### 3. Launch the Web Application
+```bash
 python app.py
 ```
-Open **[http://127.0.0.1:5000](http://127.0.0.1:5000)** in your browser:
-- **Patient Portal:** Sign in with ID/Email (e.g. ID `1`) or click *"Register as New Patient"*.
-- **Doctor Portal:** Sign in by selecting a doctor profile (e.g. *Dr. Sarah Jenkins*).
-- **Admin Portal:** Unlock with password `admin123`.
+Open **[http://127.0.0.1:5000](http://127.0.0.1:5000)** in your browser.
 
-### Option 2: Interactive Console / CLI
-Run in terminal:
-```powershell
+### 4. Launch the Interactive CLI
+In a separate terminal:
+```bash
 python main.py
-```
-
-### Option 3: Automated Unit & Integration Tests
-Run test suite:
-```powershell
-python tests/test_system.py
 ```
 
 ---
 
-## 📊 Database Schema Summary
+## 🔑 Demo Credentials for Local Testing
 
-The database uses SQLite with Foreign Key constraints enabled (`PRAGMA foreign_keys = ON;`):
+| Role | Identifier / Email | Password | Quick Notes |
+| :--- | :--- | :--- | :--- |
+| **Admin** | `admin` | `admin123` | Hospital-wide operations, analytics, CSV exports |
+| **Doctor** | `1` or `Dr. Sarah Jenkins` | `password123` | Cardiology specialist with active consultations |
+| **Doctor** | `2` or `Dr. Rajesh Sharma` | `password123` | Senior Neurologist |
+| **Doctor** | `3` or `Dr. Emily Chen` | `password123` | Pediatrics specialist |
+| **Patient**| `1` or `alice.smith@example.com`| `password123` | Demo patient profile with existing visits |
+| **Patient**| `2` or `bob.miller@example.com` | `password123` | Demo patient profile |
 
-- **`patients`**: `id`, `name`, `email` (UNIQUE), `phone`, `age`, `gender`, `created_at`
-- **`doctors`**: `id`, `name`, `specialization`, `experience`, `contact`, `created_at`
-- **`appointments`**: `id`, `patient_id` (FK), `doctor_id` (FK), `appointment_date`, `time_slot`, `status`, `notes` (symptoms), `diagnosis`, `prescription`, `recommendations`, `cancellation_reason`, `created_at`, `updated_at`
-- **`appointment_history`**: `id`, `appointment_id` (FK), `previous_status`, `new_status`, `changed_by`, `role`, `reason`, `timestamp`
+*(One-click demo buttons are available on all login screens for testing).*
+
+---
+
+## 🧪 Automated Testing Suite
+
+The repository includes a comprehensive 20-scenario unit/integration test suite and an 8-step end-to-end integration test:
+
+### Run All 20 Functional & Security Unit Tests:
+```bash
+python tests/test_system.py
+```
+**Test Coverage Matrix:**
+1. `test_01_patient_registration`: Valid patient registration & credential storage.
+2. `test_02_duplicate_email_prevention`: Rejection of duplicate email addresses.
+3. `test_03_authentication`: Successful authentication for Patient, Doctor, Admin.
+4. `test_04_invalid_authentication`: Rejection of invalid passwords and non-existent IDs.
+5. `test_05_patient_data_isolation`: Patients cannot access records of other patients.
+6. `test_06_doctor_data_isolation`: Doctors only access their assigned consultations.
+7. `test_07_admin_authorization`: Full system administrative privilege verification.
+8. `test_08_appointment_booking`: Slot allocation and status transition to `Scheduled`.
+9. `test_09_doctor_double_booking`: Prevention of doctor double-booking.
+10. `test_10_patient_double_booking`: Prevention of patient concurrent appointments.
+11. `test_11_concurrent_booking_attempts`: Threaded concurrent booking atomic race protection.
+12. `test_12_cancellation`: Patient cancellation with mandatory reason.
+13. `test_13_slot_release`: Immediate slot release upon cancellation.
+14. `test_14_rescheduling`: Rescheduling to new date/slot with full conflict checks.
+15. `test_15_completed_appointment_immutability`: Prevention of cancellation/rescheduling of completed visits.
+16. `test_16_clinical_notes_persistence`: Persistence of diagnosis and prescription.
+17. `test_17_audit_log_creation`: Verification of append-only audit trail logs.
+18. `test_18_invalid_api_inputs`: Validation rejection of past dates and invalid slots.
+19. `test_19_authentication_bypass_attempts`: Denial of spoofed role headers on protected routes.
+20. `test_20_session_expiration_and_rate_limiting`: Rate-limiting triggers on brute-force attempts.
+
+### Run End-to-End (E2E) Flow Test:
+```bash
+python tests/test_e2e.py
+```
+
+---
+
+## 🚢 Production Deployment
+
+For production deployments, use a production WSGI server such as Gunicorn:
+```bash
+pip install gunicorn
+gunicorn -w 4 -b 0.0.0.0:5000 app:app
+```
+Ensure that `FLASK_ENV=production` and `SECRET_KEY` are configured in your production environment variables.
