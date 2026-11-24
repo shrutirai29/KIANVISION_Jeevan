@@ -149,7 +149,40 @@ function getDoctorInitial(name) {
   return clean ? clean.charAt(0).toUpperCase() : "D";
 }
 
+// -----------------------------------------------------------------------------
+// Authentication Layout & Role Tab Switching
+// -----------------------------------------------------------------------------
+function switchAuthRole(role) {
+  const roles = ["patient", "doctor", "admin"];
+  roles.forEach(r => {
+    const tab = document.getElementById(`authTab${capitalize(r)}`);
+    const card = document.getElementById(`authCard${capitalize(r)}`);
+    const isActive = (r === role);
+    if (tab) {
+      tab.classList.toggle("active", isActive);
+      tab.setAttribute("aria-selected", isActive ? "true" : "false");
+    }
+    if (card) {
+      card.classList.toggle("active", isActive);
+      card.style.display = isActive ? "block" : "none";
+    }
+  });
+}
+
+function togglePasswordVisibility(inputId, btn) {
+  const input = document.getElementById(inputId);
+  if (!input) return;
+  const isPassword = input.type === "password";
+  input.type = isPassword ? "text" : "password";
+  const icon = btn.querySelector("i");
+  if (icon) {
+    icon.className = isPassword ? "fa-regular fa-eye-slash" : "fa-regular fa-eye";
+  }
+}
+
 function updateAuthUI() {
+  const authLayout = document.getElementById("authLayout");
+  const authenticatedApp = document.getElementById("authenticatedApp");
   const nameEl = document.getElementById("userDisplayName");
   const roleEl = document.getElementById("userRoleLabel");
   const avatarEl = document.getElementById("userAvatar");
@@ -160,6 +193,9 @@ function updateAuthUI() {
   const roleSelectorPill = document.getElementById("portalRoleSelector");
 
   if (currentUser) {
+    if (authLayout) authLayout.style.display = "none";
+    if (authenticatedApp) authenticatedApp.style.display = "flex";
+
     if (nameEl) nameEl.textContent = currentUser.name || "User";
     if (roleEl) roleEl.innerHTML = `${capitalize(currentRole)} <i class="fa-solid fa-chevron-down role-caret"></i>`;
     if (avatarEl) {
@@ -177,7 +213,7 @@ function updateAuthUI() {
       }
     }
 
-    // Hide top portal switcher whenever user is authenticated in any portal
+    // Hide top portal switcher whenever user is authenticated
     if (roleSelectorPill) {
       roleSelectorPill.style.display = "none";
     }
@@ -236,13 +272,16 @@ function updateAuthUI() {
       }
     }
   } else {
+    if (authLayout) authLayout.style.display = "flex";
+    if (authenticatedApp) authenticatedApp.style.display = "none";
+
     if (nameEl) nameEl.textContent = "Sign In";
     if (roleEl) roleEl.innerHTML = `Guest <i class="fa-solid fa-chevron-down role-caret"></i>`;
     if (avatarEl) avatarEl.textContent = "G";
     if (logoutBtn) logoutBtn.style.display = "none";
     if (dropdownNameEl) dropdownNameEl.textContent = "Guest";
     if (dropdownEmailEl) dropdownEmailEl.textContent = "Not signed in";
-    if (roleSelectorPill) roleSelectorPill.style.display = "flex";
+    if (roleSelectorPill) roleSelectorPill.style.display = "none";
     if (dropdownItemsEl) dropdownItemsEl.innerHTML = "";
   }
 
@@ -254,9 +293,17 @@ async function handleLogout() {
   await apiRequest("/api/auth/logout", { method: "POST" });
   currentUser = null;
   currentRole = null;
+  
+  // Clear any passwords in auth form
+  const pPass = document.getElementById("patientLoginPassword");
+  if (pPass) pPass.value = "";
+  const dPass = document.getElementById("doctorLoginPassword");
+  if (dPass) dPass.value = "";
+  const aPass = document.getElementById("adminPasswordInput");
+  if (aPass) aPass.value = "";
+
   updateAuthUI();
   showToast("You have been signed out.", "info");
-  renderPortalViews();
 }
 
 // -----------------------------------------------------------------------------
@@ -266,44 +313,52 @@ function switchPortal(portal) {
   currentPortal = portal;
 
   // Update center pills
-  document.getElementById("btnRolePatient").classList.toggle("active", portal === "patient");
-  document.getElementById("btnRoleDoctor").classList.toggle("active", portal === "doctor");
-  document.getElementById("btnRoleAdmin").classList.toggle("active", portal === "admin");
+  const pBtn = document.getElementById("btnRolePatient");
+  const dBtn = document.getElementById("btnRoleDoctor");
+  const aBtn = document.getElementById("btnRoleAdmin");
+  if (pBtn) pBtn.classList.toggle("active", portal === "patient");
+  if (dBtn) dBtn.classList.toggle("active", portal === "doctor");
+  if (aBtn) aBtn.classList.toggle("active", portal === "admin");
 
   // Update visible sidebar menu
-  document.getElementById("navMenuPatient").style.display = portal === "patient" ? "flex" : "none";
-  document.getElementById("navMenuDoctor").style.display = portal === "doctor" ? "flex" : "none";
-  document.getElementById("navMenuAdmin").style.display = portal === "admin" ? "flex" : "none";
-
-  // Update visible section
-  document.getElementById("portalPatient").style.display = portal === "patient" ? "block" : "none";
-  document.getElementById("portalDoctor").style.display = portal === "doctor" ? "block" : "none";
-  document.getElementById("portalAdmin").style.display = portal === "admin" ? "block" : "none";
+  const pNav = document.getElementById("navMenuPatient");
+  const dNav = document.getElementById("navMenuDoctor");
+  const aNav = document.getElementById("navMenuAdmin");
+  if (pNav) pNav.style.display = portal === "patient" ? "flex" : "none";
+  if (dNav) dNav.style.display = portal === "doctor" ? "flex" : "none";
+  if (aNav) aNav.style.display = portal === "admin" ? "flex" : "none";
 
   renderPortalViews();
 }
 
 function renderPortalViews() {
-  const isAuthForPortal = currentUser && currentRole && currentRole.toLowerCase() === currentPortal;
+  const authLayout = document.getElementById("authLayout");
+  const authenticatedApp = document.getElementById("authenticatedApp");
 
-  if (currentPortal === "patient") {
-    document.getElementById("patientAuthGate").style.display = isAuthForPortal ? "none" : "block";
-    document.getElementById("patientActiveView").style.display = isAuthForPortal ? "block" : "none";
-    if (isAuthForPortal) {
-      loadPatientDashboard();
-    }
-  } else if (currentPortal === "doctor") {
-    document.getElementById("doctorAuthGate").style.display = isAuthForPortal ? "none" : "block";
-    document.getElementById("doctorActiveView").style.display = isAuthForPortal ? "block" : "none";
-    if (isAuthForPortal) {
-      loadDoctorDashboard();
-    }
-  } else if (currentPortal === "admin") {
-    document.getElementById("adminAuthGate").style.display = isAuthForPortal ? "none" : "block";
-    document.getElementById("adminActiveView").style.display = isAuthForPortal ? "block" : "none";
-    if (isAuthForPortal) {
-      loadAdminOverview();
-    }
+  if (!currentUser) {
+    if (authLayout) authLayout.style.display = "flex";
+    if (authenticatedApp) authenticatedApp.style.display = "none";
+    return;
+  }
+
+  if (authLayout) authLayout.style.display = "none";
+  if (authenticatedApp) authenticatedApp.style.display = "flex";
+
+  const pRole = (currentRole || "").toLowerCase();
+  const portalPatient = document.getElementById("portalPatient");
+  const portalDoctor = document.getElementById("portalDoctor");
+  const portalAdmin = document.getElementById("portalAdmin");
+
+  if (portalPatient) portalPatient.style.display = (currentPortal === "patient") ? "block" : "none";
+  if (portalDoctor) portalDoctor.style.display = (currentPortal === "doctor") ? "block" : "none";
+  if (portalAdmin) portalAdmin.style.display = (currentPortal === "admin") ? "block" : "none";
+
+  if (currentPortal === "patient" && pRole === "patient") {
+    loadPatientDashboard();
+  } else if (currentPortal === "doctor" && pRole === "doctor") {
+    loadDoctorDashboard();
+  } else if (currentPortal === "admin" && pRole === "admin") {
+    loadAdminOverview();
   }
 }
 
@@ -478,32 +533,45 @@ function renderDemoQuickPicks() {
   const patientQuick = document.getElementById("patientQuickSelect");
   if (patientQuick) {
     patientQuick.innerHTML = `
-      <button class="quick-chip" onclick="quickLoginPatient('1')">Alice Smith (#1)</button>
-      <button class="quick-chip" onclick="quickLoginPatient('2')">Bob Miller (#2)</button>
-      <button class="quick-chip" onclick="quickLoginPatient('3')">Chloe Garcia (#3)</button>
+      <button type="button" class="chip-btn" onclick="quickLoginPatient('1')"><i class="fa-solid fa-user"></i> Alice Smith (#1)</button>
+      <button type="button" class="chip-btn" onclick="quickLoginPatient('2')"><i class="fa-solid fa-user"></i> Bob Miller (#2)</button>
+      <button type="button" class="chip-btn" onclick="quickLoginPatient('3')"><i class="fa-solid fa-user"></i> Chloe Garcia (#3)</button>
     `;
   }
 
   const doctorQuick = document.getElementById("doctorQuickSelect");
   if (doctorQuick) {
     doctorQuick.innerHTML = `
-      <button class="quick-chip" onclick="quickLoginDoctor('1')">Dr. Sarah Jenkins (Cardiology)</button>
-      <button class="quick-chip" onclick="quickLoginDoctor('2')">Dr. Rajesh Sharma (Neurology)</button>
-      <button class="quick-chip" onclick="quickLoginDoctor('3')">Dr. Emily Chen (Pediatrics)</button>
+      <button type="button" class="chip-btn" onclick="quickLoginDoctor('1')"><i class="fa-solid fa-stethoscope"></i> Dr. Sarah Jenkins (Cardiology)</button>
+      <button type="button" class="chip-btn" onclick="quickLoginDoctor('2')"><i class="fa-solid fa-stethoscope"></i> Dr. Rajesh Sharma (Neurology)</button>
+      <button type="button" class="chip-btn" onclick="quickLoginDoctor('3')"><i class="fa-solid fa-stethoscope"></i> Dr. Emily Chen (Pediatrics)</button>
     `;
   }
 }
 
 function quickLoginPatient(id) {
-  document.getElementById("patientLoginIdent").value = id;
-  document.getElementById("patientLoginPassword").value = "password123";
-  document.querySelector("#patientAuthGate form").dispatchEvent(new Event("submit"));
+  const ident = document.getElementById("patientLoginIdent");
+  const pass = document.getElementById("patientLoginPassword");
+  if (ident) ident.value = id;
+  if (pass) pass.value = "password123";
+  const form = document.getElementById("patientAuthForm");
+  if (form) form.dispatchEvent(new Event("submit", { cancelable: true }));
 }
 
 function quickLoginDoctor(id) {
-  document.getElementById("doctorLoginIdent").value = id;
-  document.getElementById("doctorLoginPassword").value = "password123";
-  document.querySelector("#doctorAuthGate form").dispatchEvent(new Event("submit"));
+  const ident = document.getElementById("doctorLoginIdent");
+  const pass = document.getElementById("doctorLoginPassword");
+  if (ident) ident.value = id;
+  if (pass) pass.value = "password123";
+  const form = document.getElementById("doctorAuthForm");
+  if (form) form.dispatchEvent(new Event("submit", { cancelable: true }));
+}
+
+function quickLoginAdmin() {
+  const pass = document.getElementById("adminPasswordInput");
+  if (pass) pass.value = "admin123";
+  const form = document.getElementById("adminAuthForm");
+  if (form) form.dispatchEvent(new Event("submit", { cancelable: true }));
 }
 
 // -----------------------------------------------------------------------------
