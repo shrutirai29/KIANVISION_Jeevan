@@ -162,7 +162,11 @@ function updateAuthUI() {
   if (currentUser) {
     if (nameEl) nameEl.textContent = currentUser.name || "User";
     if (roleEl) roleEl.innerHTML = `${capitalize(currentRole)} <i class="fa-solid fa-chevron-down role-caret"></i>`;
-    if (avatarEl) avatarEl.textContent = (currentUser.name || "U").charAt(0).toUpperCase();
+    if (avatarEl) {
+      avatarEl.textContent = (currentRole && currentRole.toLowerCase() === "doctor")
+        ? getDoctorInitial(currentUser.name)
+        : (currentUser.name || "U").charAt(0).toUpperCase();
+    }
     if (logoutBtn) logoutBtn.style.display = "block";
     if (dropdownNameEl) dropdownNameEl.textContent = currentUser.name || "User";
     if (dropdownEmailEl) {
@@ -594,7 +598,7 @@ async function loadSystemSummary() {
 // PATIENT PORTAL LOGIC
 // -----------------------------------------------------------------------------
 async function loadPatientDashboard() {
-  if (!currentUser) return;
+  if (!currentUser || (currentRole && currentRole.toLowerCase() !== "patient")) return;
   const patientDisplayName = (currentUser.name || "Patient").replace(/^Patient\s*/i, "");
   document.getElementById("patientGreeting").textContent = `Welcome back, ${patientDisplayName} 👋`;
   const subEl = document.getElementById("patientSubGreeting");
@@ -1697,52 +1701,80 @@ async function loadDoctorQueue() {
   }
 }
 
+let currentDoctorApptsFilter = "all";
+let globalDoctorAppts = [];
+
+function filterDoctorAppts(filter, btn) {
+  currentDoctorApptsFilter = filter;
+  if (btn && btn.parentElement) {
+    btn.parentElement.querySelectorAll(".pill-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+  }
+  renderDoctorAllAppointmentsList();
+}
+
 async function loadDoctorAllAppointments() {
   if (!currentUser) return;
   const res = await apiRequest(`/api/appointments?doctor_id=${currentUser.id}`);
-  const container = document.getElementById("doctorAllAppointmentsList");
   if (res.ok && Array.isArray(res.data)) {
-    if (res.data.length === 0) {
-      container.innerHTML = `<div class="empty-state">No consultations assigned to you yet.</div>`;
-      return;
-    }
-    container.innerHTML = res.data.map(a => `
-      <div class="doctor-queue-item">
-        <div class="dqi-main">
-          <div class="dqi-time-block">
-            <div class="dqi-slot">${escapeHtml(a.time_slot)}</div>
-            <div class="dqi-date">${formatMonth(a.appointment_date)} ${formatDay(a.appointment_date)}</div>
-          </div>
-          <div class="dqi-info">
-            <div class="dqi-patient-row">
-              <span class="dqi-patient-name">${escapeHtml(a.patient_name)}</span>
-              <span class="dqi-demographics">${a.patient_age ? a.patient_age + " yrs" : ""} ${a.patient_gender ? "&bull; " + a.patient_gender : ""}</span>
-              <span class="status-badge ${a.status.toLowerCase()}">${a.status}</span>
-            </div>
-            <div class="dqi-symptoms">
-              <i class="fa-regular fa-comment-dots"></i> <span><strong>Reason:</strong> ${escapeHtml(a.notes || "General Consultation")}</span>
-            </div>
-            ${a.diagnosis ? `<p style="font-size:0.82rem; color:var(--success); margin-top:2px;"><strong>Diagnosis:</strong> ${escapeHtml(a.diagnosis)}</p>` : ''}
-          </div>
+    globalDoctorAppts = res.data;
+    renderDoctorAllAppointmentsList();
+  }
+}
+
+function renderDoctorAllAppointmentsList() {
+  const container = document.getElementById("doctorAllAppointmentsList");
+  if (!container) return;
+  const today = todayStr();
+  let list = globalDoctorAppts || [];
+
+  if (currentDoctorApptsFilter === "upcoming") {
+    list = list.filter(a => a.appointment_date >= today && (a.status === "Scheduled" || a.status === "Rescheduled"));
+  } else if (currentDoctorApptsFilter === "previous") {
+    list = list.filter(a => a.appointment_date < today || a.status === "Completed" || a.status === "Cancelled");
+  }
+
+  if (list.length === 0) {
+    container.innerHTML = `<div class="empty-state">No consultations found matching "${currentDoctorApptsFilter}".</div>`;
+    return;
+  }
+
+  container.innerHTML = list.map(a => `
+    <div class="doctor-queue-item">
+      <div class="dqi-main">
+        <div class="dqi-time-block">
+          <div class="dqi-slot">${escapeHtml(a.time_slot)}</div>
+          <div class="dqi-date">${formatMonth(a.appointment_date)} ${formatDay(a.appointment_date)}</div>
         </div>
-        <div class="dqi-actions">
-          ${(a.status === 'Scheduled' || a.status === 'Rescheduled') ? `
-            <button type="button" class="btn btn-primary btn-sm" onclick="openConsultationModal(${a.id})">
-              <i class="fa-solid fa-stethoscope"></i> Start Consultation
-            </button>
-            <button type="button" class="btn-secondary-sm text-danger" onclick="openCancelModal(${a.id})">
-              <i class="fa-solid fa-ban"></i> Cancel
-            </button>
-          ` : ''}
-          ${a.status === 'Completed' ? `
-            <button type="button" class="btn-secondary-sm" onclick="openClinicalSummaryModal(${a.id})">
-              <i class="fa-solid fa-file-medical"></i> View Summary
-            </button>
-          ` : ''}
+        <div class="dqi-info">
+          <div class="dqi-patient-row">
+            <span class="dqi-patient-name">${escapeHtml(a.patient_name)}</span>
+            <span class="dqi-demographics">${a.patient_age ? a.patient_age + " yrs" : ""} ${a.patient_gender ? "&bull; " + a.patient_gender : ""}</span>
+            <span class="status-badge ${a.status.toLowerCase()}">${a.status}</span>
+          </div>
+          <div class="dqi-symptoms">
+            <i class="fa-regular fa-comment-dots"></i> <span><strong>Reason:</strong> ${escapeHtml(a.notes || "General Consultation")}</span>
+          </div>
+          ${a.diagnosis ? `<p style="font-size:0.82rem; color:var(--success); margin-top:2px;"><strong>Diagnosis:</strong> ${escapeHtml(a.diagnosis)}</p>` : ''}
         </div>
       </div>
-    `).join("");
-  }
+      <div class="dqi-actions">
+        ${(a.status === 'Scheduled' || a.status === 'Rescheduled') ? `
+          <button type="button" class="btn btn-primary btn-sm" onclick="openConsultationModal(${a.id})">
+            <i class="fa-solid fa-stethoscope"></i> Start Consultation
+          </button>
+          <button type="button" class="btn-secondary-sm text-danger" onclick="openCancelModal(${a.id})">
+            <i class="fa-solid fa-ban"></i> Cancel
+          </button>
+        ` : ''}
+        ${a.status === 'Completed' ? `
+          <button type="button" class="btn-secondary-sm" onclick="openClinicalSummaryModal(${a.id})">
+            <i class="fa-solid fa-file-medical"></i> View Summary
+          </button>
+        ` : ''}
+      </div>
+    </div>
+  `).join("");
 }
 
 async function loadDoctorCompleted() {
