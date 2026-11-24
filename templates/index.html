@@ -310,9 +310,9 @@
         </a>
       </nav>
 
-      <!-- Doctor Nav Menu (Grouped into Clinical, Practice, Account) -->
+      <!-- Doctor Nav Menu (Grouped into MAIN, CLINICAL, SCHEDULE, ACCOUNT) -->
       <nav class="sidebar-menu" id="navMenuDoctor" style="display:none;">
-        <div class="menu-label">CLINICAL</div>
+        <div class="menu-label">MAIN</div>
         <a href="#doctor-dashboard" class="nav-item active" onclick="showDoctorTab('dashboard')">
           <i class="fa-solid fa-chart-pie"></i> <span>Dashboard</span>
         </a>
@@ -320,29 +320,39 @@
           <i class="fa-solid fa-list-check"></i> <span>Today's Queue</span>
         </a>
         <a href="#doctor-appointments" class="nav-item" onclick="showDoctorTab('appointments')">
-          <i class="fa-solid fa-calendar-days"></i> <span>Appointments</span>
+          <i class="fa-solid fa-calendar-days"></i> <span>All Consultations</span>
         </a>
 
-        <div class="menu-label">PRACTICE</div>
+        <div class="menu-label">CLINICAL</div>
         <a href="#doctor-completed" class="nav-item" onclick="showDoctorTab('completed')">
-          <i class="fa-solid fa-clipboard-check"></i> <span>Completed Visits</span>
+          <i class="fa-solid fa-clipboard-check"></i> <span>Completed Records</span>
         </a>
+        <a href="#doctor-patients" class="nav-item" onclick="showDoctorTab('patients')">
+          <i class="fa-solid fa-hospital-user"></i> <span>Patient Directory</span>
+        </a>
+
+        <div class="menu-label">SCHEDULE</div>
         <a href="#doctor-schedule" class="nav-item" onclick="showDoctorTab('schedule')">
-          <i class="fa-solid fa-clock"></i> <span>My Schedule</span>
+          <i class="fa-solid fa-clock"></i> <span>Working Hours & Availability</span>
         </a>
 
         <div class="menu-label">ACCOUNT</div>
         <a href="#doctor-profile" class="nav-item" onclick="showDoctorTab('profile')">
-          <i class="fa-solid fa-id-card-clip"></i> <span>My Profile</span>
+          <i class="fa-solid fa-id-card-clip"></i> <span>My Profile & Credentials</span>
         </a>
       </nav>
 
-      <!-- Admin Nav Menu (Grouped into Operations, Governance, Compliance) -->
+      <!-- Admin Nav Menu (Grouped into MAIN, PEOPLE, ANALYTICS, SECURITY) -->
       <nav class="sidebar-menu" id="navMenuAdmin" style="display:none;">
-        <div class="menu-label">OPERATIONS</div>
+        <div class="menu-label">MAIN</div>
         <a href="#admin-overview" class="nav-item active" onclick="showAdminTab('overview')">
-          <i class="fa-solid fa-hospital"></i> <span>Operations Overview</span>
+          <i class="fa-solid fa-chart-pie"></i> <span>Operations Overview</span>
         </a>
+        <a href="#admin-appointments" class="nav-item" onclick="showAdminTab('appointments')">
+          <i class="fa-solid fa-calendar-days"></i> <span>All Appointments</span>
+        </a>
+
+        <div class="menu-label">PEOPLE</div>
         <a href="#admin-doctors" class="nav-item" onclick="showAdminTab('doctors')">
           <i class="fa-solid fa-user-doctor"></i> <span>Doctor Management</span>
         </a>
@@ -350,15 +360,12 @@
           <i class="fa-solid fa-hospital-user"></i> <span>Patient Directory</span>
         </a>
 
-        <div class="menu-label">CLINICAL GOVERNANCE</div>
-        <a href="#admin-appointments" class="nav-item" onclick="showAdminTab('appointments')">
-          <i class="fa-solid fa-calendar-days"></i> <span>All Appointments</span>
-        </a>
+        <div class="menu-label">ANALYTICS & REPORTING</div>
         <a href="#admin-analytics" class="nav-item" onclick="showAdminTab('analytics')">
           <i class="fa-solid fa-chart-line"></i> <span>Operational Analytics</span>
         </a>
 
-        <div class="menu-label">SECURITY & COMPLIANCE</div>
+        <div class="menu-label">SECURITY & GOVERNANCE</div>
         <a href="#admin-audit" class="nav-item" onclick="showAdminTab('audit')">
           <i class="fa-solid fa-fingerprint"></i> <span>Append-Only Audit Trail</span>
         </a>
@@ -803,6 +810,40 @@
             </div>
           </div>
 
+          <!-- Doctor Tab: Patient Directory -->
+          <div id="tabDoctorPatients" class="sub-tab-content">
+            <div class="section-title-wrap flex-between">
+              <div>
+                <h2>Assigned Patient Directory</h2>
+                <p>Patients with clinical consultations and appointment records under your care.</p>
+              </div>
+              <div class="search-box-pill">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="doctorPatientSearch" placeholder="Search my patients..." oninput="filterDoctorPatients()">
+              </div>
+            </div>
+            <div class="panel-card">
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Patient</th>
+                      <th>Demographics</th>
+                      <th>Contact Phone</th>
+                      <th>Total Consultations</th>
+                      <th>Latest Visit Status</th>
+                      <th>Last Seen Date</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="doctorPatientsTbody">
+                    <!-- Rendered via JS -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
           <!-- Doctor Tab 5: Schedule & Hours -->
           <div id="tabDoctorSchedule" class="sub-tab-content">
             <div class="section-title-wrap">
@@ -1244,6 +1285,7 @@
           </div>
 
           <div class="consultation-section-divider"></div>
+          <div id="consultationStatusBanner"></div>
           <h4 class="clinical-section-title"><i class="fa-solid fa-notes-medical"></i> CLINICAL ASSESSMENT</h4>
 
           <div class="form-group">
@@ -1267,7 +1309,10 @@
           </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-outline" onclick="closeModal('consultationModal')">Cancel</button>
+          <button type="button" class="btn btn-outline" onclick="closeModal('consultationModal')">Close</button>
+          <button type="button" class="btn btn-outline" id="btnConsultPrint" style="display:none;" onclick="printClinicalDocument()">
+            <i class="fa-solid fa-print"></i> Print Clinical Record
+          </button>
           <button type="submit" class="btn btn-primary" id="btnSubmitConsultation">
             <i class="fa-solid fa-check"></i> Complete Consultation
           </button>

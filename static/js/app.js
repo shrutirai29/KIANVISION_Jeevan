@@ -191,6 +191,7 @@ function updateAuthUI() {
   const dropdownEmailEl = document.getElementById("dropdownUserEmail");
   const dropdownItemsEl = document.getElementById("dropdownRoleItems");
   const roleSelectorPill = document.getElementById("portalRoleSelector");
+  const triggerEl = document.getElementById("userProfileTrigger");
 
   if (currentUser) {
     if (authLayout) authLayout.style.display = "none";
@@ -198,6 +199,11 @@ function updateAuthUI() {
 
     if (nameEl) nameEl.textContent = currentUser.name || "User";
     if (roleEl) roleEl.innerHTML = `${capitalize(currentRole)} <i class="fa-solid fa-chevron-down role-caret"></i>`;
+    if (triggerEl) {
+      const titleText = `${capitalize(currentRole)} Account Menu`;
+      triggerEl.setAttribute("title", titleText);
+      triggerEl.setAttribute("aria-label", titleText);
+    }
     if (avatarEl) {
       avatarEl.textContent = (currentRole && currentRole.toLowerCase() === "doctor")
         ? getDoctorInitial(currentUser.name)
@@ -223,24 +229,33 @@ function updateAuthUI() {
       const role = (currentRole || "").toLowerCase();
       if (role === "doctor") {
         dropdownItemsEl.innerHTML = `
-          <a href="#doctor-profile" class="profile-dropdown-item" onclick="showDoctorTab('profile'); closeProfileDropdown();">
-            <i class="fa-regular fa-user"></i> My Profile
-          </a>
-          <a href="#doctor-schedule" class="profile-dropdown-item" onclick="showDoctorTab('schedule'); closeProfileDropdown();">
-            <i class="fa-regular fa-clock"></i> My Schedule
+          <a href="#doctor-dashboard" class="profile-dropdown-item" onclick="showDoctorTab('dashboard'); closeProfileDropdown();">
+            <i class="fa-solid fa-chart-pie"></i> Clinical Dashboard
           </a>
           <a href="#doctor-queue" class="profile-dropdown-item" onclick="showDoctorTab('queue'); closeProfileDropdown();">
             <i class="fa-solid fa-list-check"></i> Today's Queue
           </a>
           <a href="#doctor-appointments" class="profile-dropdown-item" onclick="showDoctorTab('appointments'); closeProfileDropdown();">
-            <i class="fa-regular fa-calendar-days"></i> Appointments
+            <i class="fa-solid fa-calendar-days"></i> All Consultations
           </a>
           <a href="#doctor-completed" class="profile-dropdown-item" onclick="showDoctorTab('completed'); closeProfileDropdown();">
-            <i class="fa-solid fa-clipboard-check"></i> Completed Visits
+            <i class="fa-solid fa-clipboard-check"></i> Completed Records
+          </a>
+          <a href="#doctor-patients" class="profile-dropdown-item" onclick="showDoctorTab('patients'); closeProfileDropdown();">
+            <i class="fa-solid fa-hospital-user"></i> Patient Directory
+          </a>
+          <a href="#doctor-schedule" class="profile-dropdown-item" onclick="showDoctorTab('schedule'); closeProfileDropdown();">
+            <i class="fa-solid fa-clock"></i> Schedule & Hours
+          </a>
+          <a href="#doctor-profile" class="profile-dropdown-item" onclick="showDoctorTab('profile'); closeProfileDropdown();">
+            <i class="fa-solid fa-id-card-clip"></i> My Profile
           </a>
         `;
       } else if (role === "patient") {
         dropdownItemsEl.innerHTML = `
+          <a href="#patient-dashboard" class="profile-dropdown-item" onclick="showPatientTab('dashboard'); closeProfileDropdown();">
+            <i class="fa-solid fa-chart-pie"></i> Patient Dashboard
+          </a>
           <a href="#patient-profile" class="profile-dropdown-item" onclick="showPatientTab('profile'); closeProfileDropdown();">
             <i class="fa-regular fa-user"></i> My Profile
           </a>
@@ -257,7 +272,10 @@ function updateAuthUI() {
       } else if (role === "admin") {
         dropdownItemsEl.innerHTML = `
           <a href="#admin-overview" class="profile-dropdown-item" onclick="showAdminTab('overview'); closeProfileDropdown();">
-            <i class="fa-solid fa-hospital"></i> Operations Overview
+            <i class="fa-solid fa-chart-pie"></i> Operations Overview
+          </a>
+          <a href="#admin-appointments" class="profile-dropdown-item" onclick="showAdminTab('appointments'); closeProfileDropdown();">
+            <i class="fa-solid fa-calendar-days"></i> All Appointments
           </a>
           <a href="#admin-doctors" class="profile-dropdown-item" onclick="showAdminTab('doctors'); closeProfileDropdown();">
             <i class="fa-solid fa-user-doctor"></i> Doctor Management
@@ -265,8 +283,11 @@ function updateAuthUI() {
           <a href="#admin-patients" class="profile-dropdown-item" onclick="showAdminTab('patients'); closeProfileDropdown();">
             <i class="fa-solid fa-hospital-user"></i> Patient Directory
           </a>
-          <a href="#admin-appointments" class="profile-dropdown-item" onclick="showAdminTab('appointments'); closeProfileDropdown();">
-            <i class="fa-solid fa-calendar-days"></i> All Appointments
+          <a href="#admin-analytics" class="profile-dropdown-item" onclick="showAdminTab('analytics'); closeProfileDropdown();">
+            <i class="fa-solid fa-chart-line"></i> Operational Analytics
+          </a>
+          <a href="#admin-audit" class="profile-dropdown-item" onclick="showAdminTab('audit'); closeProfileDropdown();">
+            <i class="fa-solid fa-fingerprint"></i> Audit Trail
           </a>
         `;
       }
@@ -283,6 +304,10 @@ function updateAuthUI() {
     if (dropdownEmailEl) dropdownEmailEl.textContent = "Not signed in";
     if (roleSelectorPill) roleSelectorPill.style.display = "none";
     if (dropdownItemsEl) dropdownItemsEl.innerHTML = "";
+    if (triggerEl) {
+      triggerEl.setAttribute("title", "Account Menu");
+      triggerEl.setAttribute("aria-label", "Account Menu");
+    }
   }
 
   // Update portal view visibility based on auth
@@ -293,6 +318,7 @@ async function handleLogout() {
   await apiRequest("/api/auth/logout", { method: "POST" });
   currentUser = null;
   currentRole = null;
+  window.location.hash = "";
   
   // Clear any passwords in auth form
   const pPass = document.getElementById("patientLoginPassword");
@@ -304,6 +330,13 @@ async function handleLogout() {
 
   updateAuthUI();
   showToast("You have been signed out.", "info");
+}
+
+function closeMobileSidebar() {
+  const sidebar = document.getElementById("appSidebar");
+  if (sidebar && sidebar.classList.contains("mobile-open")) {
+    sidebar.classList.remove("mobile-open");
+  }
 }
 
 // -----------------------------------------------------------------------------
@@ -327,6 +360,18 @@ function switchPortal(portal) {
   if (pNav) pNav.style.display = portal === "patient" ? "flex" : "none";
   if (dNav) dNav.style.display = portal === "doctor" ? "flex" : "none";
   if (aNav) aNav.style.display = portal === "admin" ? "flex" : "none";
+
+  // Cleanly navigate to role's default dashboard and set hash
+  if (portal === "patient") {
+    showPatientTab("dashboard");
+    window.location.hash = "patient-dashboard";
+  } else if (portal === "doctor") {
+    showDoctorTab("dashboard");
+    window.location.hash = "doctor-dashboard";
+  } else if (portal === "admin") {
+    showAdminTab("overview");
+    window.location.hash = "admin-overview";
+  }
 
   renderPortalViews();
 }
@@ -364,11 +409,12 @@ function renderPortalViews() {
 
 function toggleSidebar() {
   const sidebar = document.getElementById("appSidebar");
-  sidebar.classList.toggle("mobile-open");
+  if (sidebar) sidebar.classList.toggle("mobile-open");
 }
 
 // Sub-Tab Switchers
 function showPatientTab(tabName) {
+  closeMobileSidebar();
   const tabs = ["dashboard", "book", "doctors", "appointments", "prescriptions", "history", "profile"];
   tabs.forEach(t => {
     const el = document.getElementById("tabPatient" + capitalize(t));
@@ -388,7 +434,8 @@ function showPatientTab(tabName) {
 }
 
 function showDoctorTab(tabName) {
-  const tabs = ["dashboard", "queue", "appointments", "completed", "schedule", "profile"];
+  closeMobileSidebar();
+  const tabs = ["dashboard", "queue", "appointments", "completed", "patients", "schedule", "profile"];
   tabs.forEach(t => {
     const el = document.getElementById("tabDoctor" + capitalize(t));
     if (el) el.classList.toggle("active", t === tabName);
@@ -400,11 +447,13 @@ function showDoctorTab(tabName) {
   if (tabName === "queue") loadDoctorQueue();
   if (tabName === "appointments") loadDoctorAllAppointments();
   if (tabName === "completed") loadDoctorCompleted();
+  if (tabName === "patients") loadDoctorPatients();
   if (tabName === "schedule") loadDoctorSchedule();
   if (tabName === "profile") loadDoctorProfileForm();
 }
 
 function showAdminTab(tabName) {
+  closeMobileSidebar();
   const tabs = ["overview", "doctors", "patients", "appointments", "analytics", "audit"];
   tabs.forEach(t => {
     const el = document.getElementById("tabAdmin" + capitalize(t));
@@ -420,6 +469,34 @@ function showAdminTab(tabName) {
   if (tabName === "analytics") loadAdminAnalytics();
   if (tabName === "audit") loadAdminAuditLogs();
 }
+
+// Role-Based Hash Synchronization
+window.addEventListener("hashchange", () => {
+  if (!currentUser) return;
+  const hash = (window.location.hash || "").replace("#", "");
+  if (!hash) return;
+  const role = (currentRole || "").toLowerCase();
+
+  if (role === "patient") {
+    if (hash.startsWith("patient-")) {
+      showPatientTab(hash.replace("patient-", ""));
+    } else {
+      window.location.hash = "patient-dashboard";
+    }
+  } else if (role === "doctor") {
+    if (hash.startsWith("doctor-")) {
+      showDoctorTab(hash.replace("doctor-", ""));
+    } else {
+      window.location.hash = "doctor-dashboard";
+    }
+  } else if (role === "admin") {
+    if (hash.startsWith("admin-")) {
+      showAdminTab(hash.replace("admin-", ""));
+    } else {
+      window.location.hash = "admin-overview";
+    }
+  }
+});
 
 // -----------------------------------------------------------------------------
 // UI Utilities & Accessibility
@@ -493,7 +570,8 @@ async function handleDoctorAuthSubmit(e) {
       currentRole = "Doctor";
       if (res.data.csrf_token) csrfToken = res.data.csrf_token;
       updateAuthUI();
-      showToast(`Welcome, Dr. ${currentUser.name}!`, "success");
+      const docSalutation = currentUser.name.startsWith("Dr.") ? currentUser.name : `Dr. ${currentUser.name}`;
+      showToast(`Welcome, ${docSalutation}!`, "success");
       loadNotifications();
     } else {
       showToast(res.data.error || "Authentication failed", "error");
@@ -1887,14 +1965,28 @@ async function loadDoctorCompleted() {
 // -----------------------------------------------------------------------------
 async function openConsultationModal(apptId) {
   document.getElementById("consultApptId").value = apptId;
-  document.getElementById("consultDiagnosis").value = "";
-  document.getElementById("consultPrescription").value = "";
-  document.getElementById("consultRecommendations").value = "";
-
+  const diagInput = document.getElementById("consultDiagnosis");
+  const presInput = document.getElementById("consultPrescription");
+  const recInput = document.getElementById("consultRecommendations");
+  const bannerContainer = document.getElementById("consultationStatusBanner");
   const submitBtn = document.getElementById("btnSubmitConsultation");
+  const printBtn = document.getElementById("btnConsultPrint");
+
+  diagInput.value = "";
+  presInput.value = "";
+  recInput.value = "";
+  diagInput.readOnly = false;
+  presInput.readOnly = false;
+  recInput.readOnly = false;
+  if (bannerContainer) bannerContainer.innerHTML = "";
+
   if (submitBtn) {
+    submitBtn.style.display = "inline-flex";
     submitBtn.disabled = false;
     submitBtn.innerHTML = `<i class="fa-solid fa-check"></i> Complete Consultation`;
+  }
+  if (printBtn) {
+    printBtn.style.display = "none";
   }
 
   const res = await apiRequest(`/api/appointments?doctor_id=${currentUser.id}`);
@@ -1921,6 +2013,34 @@ async function openConsultationModal(apptId) {
           </div>
         </div>
       `;
+
+      if (a.status === "Completed") {
+        diagInput.value = a.diagnosis || "Clinical consultation finalized.";
+        presInput.value = a.prescription || "Standard medical care instructions.";
+        recInput.value = a.recommendations || "Continue prescribed regimen.";
+
+        diagInput.readOnly = true;
+        presInput.readOnly = true;
+        recInput.readOnly = true;
+
+        if (bannerContainer) {
+          bannerContainer.innerHTML = `
+            <div class="consultation-completed-banner">
+              <div class="cc-icon"><i class="fa-solid fa-lock"></i></div>
+              <div>
+                <strong>CLINICAL CONSULTATION FINALIZED &amp; RECORDED</strong>
+                <p>Completed on ${formatFullDate(a.appointment_date)}. Clinical records are permanent, immutable, and cannot be modified.</p>
+              </div>
+            </div>
+          `;
+        }
+
+        if (submitBtn) submitBtn.style.display = "none";
+        if (printBtn) {
+          printBtn.style.display = "inline-flex";
+          printBtn.onclick = () => openClinicalSummaryModal(apptId);
+        }
+      }
     }
   }
   openModal("consultationModal");
@@ -1961,22 +2081,157 @@ async function handleCompleteConsultation(e) {
     loadDoctorQueue();
     loadDoctorAllAppointments();
     loadDoctorCompleted();
+    loadDoctorPatients();
     loadNotifications();
   } else {
     showToast(res.data.error || "Failed to finalize consultation", "error");
   }
 }
 
+// -----------------------------------------------------------------------------
+// Doctor Patient Directory & Assigned Patients
+// -----------------------------------------------------------------------------
+let doctorPatientsCache = [];
+
+async function loadDoctorPatients() {
+  if (!currentUser) return;
+  const res = await apiRequest(`/api/appointments?doctor_id=${currentUser.id}`);
+  const tbody = document.getElementById("doctorPatientsTbody");
+  if (!tbody) return;
+
+  if (res.ok && Array.isArray(res.data)) {
+    const patientMap = new Map();
+    res.data.forEach(a => {
+      const key = a.patient_name || `Patient #${a.patient_id}`;
+      if (!patientMap.has(key)) {
+        patientMap.set(key, {
+          id: a.patient_id,
+          name: a.patient_name,
+          age: a.patient_age,
+          gender: a.patient_gender,
+          phone: a.patient_phone,
+          appointments: [],
+          completedCount: 0,
+          latestDate: a.appointment_date,
+          latestStatus: a.status
+        });
+      }
+      const p = patientMap.get(key);
+      p.appointments.push(a);
+      if (a.status === "Completed") p.completedCount++;
+      if (a.appointment_date >= p.latestDate) {
+        p.latestDate = a.appointment_date;
+        p.latestStatus = a.status;
+      }
+    });
+
+    doctorPatientsCache = Array.from(patientMap.values());
+    renderDoctorPatientsTable(doctorPatientsCache);
+  } else {
+    tbody.innerHTML = `<tr><td colspan="7" class="text-center py-4 text-muted">Unable to load patient records.</td></tr>`;
+  }
+}
+
+function renderDoctorPatientsTable(list) {
+  const tbody = document.getElementById("doctorPatientsTbody");
+  if (!tbody) return;
+  if (!list || list.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" class="text-center py-4 text-muted">No assigned patients found in your clinical records.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = list.map(p => {
+    const demo = [p.age ? `${p.age} yrs` : "", p.gender || ""].filter(Boolean).join(" • ") || "N/A";
+    return `
+      <tr>
+        <td>
+          <div class="user-inline-cell">
+            <div class="avatar-circle-sm">${(p.name || 'P').charAt(0).toUpperCase()}</div>
+            <div>
+              <strong>${escapeHtml(p.name)}</strong>
+              <span class="sub-id">Patient ID: #${p.id || 'N/A'}</span>
+            </div>
+          </div>
+        </td>
+        <td>${escapeHtml(demo)}</td>
+        <td>${escapeHtml(p.phone || 'N/A')}</td>
+        <td><span class="badge-count">${p.appointments.length} ${pluralize(p.appointments.length, 'Visit', 'Visits')}</span></td>
+        <td><span class="status-badge ${p.latestStatus ? p.latestStatus.toLowerCase() : 'scheduled'}">${escapeHtml(p.latestStatus || 'Scheduled')}</span></td>
+        <td>${p.latestDate ? formatFullDate(p.latestDate) : 'N/A'}</td>
+        <td>
+          <button type="button" class="btn btn-outline-sm" onclick="showDoctorTab('appointments')">
+            <i class="fa-regular fa-calendar-check"></i> View Consultations
+          </button>
+        </td>
+      </tr>
+    `;
+  }).join("");
+}
+
+function filterDoctorPatients() {
+  const q = (document.getElementById("doctorPatientSearch")?.value || "").toLowerCase().trim();
+  if (!q) {
+    renderDoctorPatientsTable(doctorPatientsCache);
+    return;
+  }
+  const filtered = doctorPatientsCache.filter(p => 
+    (p.name && p.name.toLowerCase().includes(q)) || 
+    (p.phone && p.phone.includes(q))
+  );
+  renderDoctorPatientsTable(filtered);
+}
+
 function loadDoctorSchedule() {
   if (!currentUser) return;
   const container = document.getElementById("doctorScheduleSummary");
+  if (!container) return;
+
+  const start = currentUser.working_hours_start || '09:00 AM';
+  const end = currentUser.working_hours_end || '05:00 PM';
+  const duration = currentUser.slot_duration_mins || 60;
+  const isActive = currentUser.is_active !== 0;
+
+  const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+  const weekendDays = ["Saturday", "Sunday"];
+
   container.innerHTML = `
-    <p><strong>Operating Hours:</strong> ${escapeHtml(currentUser.working_hours_start || '09:00 AM')} &ndash; ${escapeHtml(currentUser.working_hours_end || '05:00 PM')}</p>
-    <p><strong>Consultation Slot Length:</strong> ${currentUser.slot_duration_mins || 60} Minutes</p>
-    <p><strong>Status:</strong> <span class="status-badge completed">${currentUser.is_active ? 'Active & Accepting Bookings' : 'Inactive'}</span></p>
-    <p style="margin-top:1rem; font-size:0.85rem; color:var(--text-secondary);">
-      Consultation hours and slot configurations are managed by hospital administration.
-    </p>
+    <div class="schedule-summary-hero mb-3">
+      <div class="flex-between">
+        <div>
+          <span class="text-uppercase text-xs font-bold text-muted">CONFIGURED CLINICAL SHIFT</span>
+          <h3 class="schedule-hours-title">${escapeHtml(start)} &ndash; ${escapeHtml(end)}</h3>
+          <p class="text-sm text-muted">${duration} Minutes Consultation Slots &bull; ${escapeHtml(currentUser.specialization || "Clinical Practice")}</p>
+        </div>
+        <div>
+          <span class="status-badge ${isActive ? 'completed' : 'cancelled'}">
+            <span class="status-dot-sm"></span> ${isActive ? 'Accepting Appointments' : 'Shift Suspended'}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <h4 class="text-sm font-bold text-primary mb-2"><i class="fa-regular fa-calendar-check"></i> WEEKLY OPERATING SCHEDULE</h4>
+    <div class="weekly-schedule-grid">
+      ${days.map(d => `
+        <div class="weekly-day-card ${isActive ? 'active-day' : 'inactive-day'}">
+          <div class="day-header font-bold text-primary">${d}</div>
+          <div class="day-hours font-semibold">${isActive ? `${start} &ndash; ${end}` : 'Off Duty'}</div>
+          <div class="day-status text-xs">${isActive ? 'Available' : 'Unavailable'}</div>
+        </div>
+      `).join("")}
+      ${weekendDays.map(d => `
+        <div class="weekly-day-card weekend-day">
+          <div class="day-header font-bold text-muted">${d}</div>
+          <div class="day-hours text-muted">Weekend Closed</div>
+          <div class="day-status text-xs text-muted">On-Call Only</div>
+        </div>
+      `).join("")}
+    </div>
+
+    <div class="alert-info-box mt-3">
+      <i class="fa-solid fa-hospital"></i>
+      <span>Working hours, slot length, and room configurations are managed by Hospital Administration to balance clinical capacity across departments.</span>
+    </div>
   `;
 }
 
@@ -2092,22 +2347,32 @@ async function loadAdminDoctors() {
     tbody.innerHTML = res.data.map(d => `
       <tr>
         <td>#${d.id}</td>
-        <td><strong>${escapeHtml(d.name)}</strong></td>
-        <td>${escapeHtml(d.specialization)}</td>
-        <td>${d.experience} Yrs</td>
+        <td>
+          <div class="user-inline-cell">
+            <div class="avatar-circle-sm">${getDoctorInitial(d.name)}</div>
+            <div>
+              <strong>${escapeHtml(d.name)}</strong>
+              <span class="sub-id">${escapeHtml(d.contact || 'No contact phone')}</span>
+            </div>
+          </div>
+        </td>
+        <td><span class="status-badge scheduled">${escapeHtml(d.specialization)}</span></td>
+        <td>${d.experience} ${pluralize(d.experience, 'Year', 'Years')}</td>
         <td>${escapeHtml(d.working_hours_start || '09:00 AM')} &ndash; ${escapeHtml(d.working_hours_end || '05:00 PM')}</td>
         <td>
           <span class="status-badge ${d.is_active ? 'completed' : 'cancelled'}">
-            ${d.is_active ? 'Active' : 'Inactive'}
+            <span class="status-dot-sm"></span> ${d.is_active ? 'Active' : 'Inactive'}
           </span>
         </td>
         <td>
-          <button class="btn btn-outline-sm" onclick="openEditDoctorScheduleModal(${d.id}, '${escapeHtml(d.name)}')">
-            <i class="fa-solid fa-clock"></i> Schedule
-          </button>
-          <button class="btn btn-outline-sm" onclick="toggleDoctorStatus(${d.id}, ${d.is_active ? 0 : 1})">
-            ${d.is_active ? 'Deactivate' : 'Activate'}
-          </button>
+          <div style="display:flex; gap:0.4rem;">
+            <button class="btn btn-outline-sm" onclick="openEditDoctorScheduleModal(${d.id}, '${escapeHtml(d.name)}')">
+              <i class="fa-solid fa-clock"></i> Schedule
+            </button>
+            <button class="btn btn-outline-sm" onclick="toggleDoctorStatus(${d.id}, ${d.is_active ? 0 : 1})">
+              ${d.is_active ? 'Deactivate' : 'Activate'}
+            </button>
+          </div>
         </td>
       </tr>
     `).join("");
@@ -2198,13 +2463,20 @@ function renderAdminPatientsTable() {
   tbody.innerHTML = filtered.map(p => `
     <tr>
       <td>#${p.id}</td>
-      <td><strong>${escapeHtml(p.name)}</strong></td>
+      <td>
+        <div class="user-inline-cell">
+          <div class="avatar-circle-sm">${(p.name || 'P').charAt(0).toUpperCase()}</div>
+          <div>
+            <strong>${escapeHtml(p.name)}</strong>
+          </div>
+        </div>
+      </td>
       <td>${escapeHtml(p.email)}</td>
       <td>${escapeHtml(p.phone)}</td>
-      <td>${p.age} yrs &bull; ${p.gender}</td>
+      <td>${p.age ? p.age + ' yrs' : 'N/A'} &bull; ${escapeHtml(p.gender || 'N/A')}</td>
       <td>
         <span class="status-badge ${p.status === 'Active' ? 'completed' : 'cancelled'}">
-          ${p.status || 'Active'}
+          <span class="status-dot-sm"></span> ${p.status || 'Active'}
         </span>
       </td>
       <td>
@@ -2260,26 +2532,184 @@ async function loadAdminAppointments() {
 async function loadAdminAnalytics() {
   const res = await apiRequest("/api/admin/analytics");
   const container = document.getElementById("adminAnalyticsContainer");
+  if (!container) return;
+
   if (res.ok && res.data) {
     const s = res.data;
+    const totalAppts = Math.max(1, s.appointments || 0);
+    const completionRate = Math.round(((s.completed || 0) / totalAppts) * 100);
+    const cancellationRate = Math.round(((s.cancelled || 0) / totalAppts) * 100);
+    const staffUtilization = Math.round(((s.active_doctors || 0) / Math.max(1, s.doctors || 0)) * 100);
+
     container.innerHTML = `
-      <div class="two-col-grid">
-        <div class="panel-card">
-          <div class="panel-header"><h3>Consultation Status Distribution</h3></div>
-          <div class="panel-body">
-            <p><strong>Scheduled Consultations:</strong> ${s.scheduled} visits</p>
-            <p><strong>Completed Consultations:</strong> ${s.completed} visits</p>
-            <p><strong>Cancelled Consultations:</strong> ${s.cancelled} visits</p>
-            <p><strong>Rescheduled Consultations:</strong> ${s.rescheduled} visits</p>
+      <!-- Executive Operational KPI Strip -->
+      <div class="analytics-executive-grid">
+        <div class="analytics-executive-card">
+          <div class="a-icon-wrap emerald"><i class="fa-solid fa-hospital-user"></i></div>
+          <div class="a-info">
+            <h4>${s.appointments || 0}</h4>
+            <span>Cumulative Consultations</span>
           </div>
         </div>
-        <div class="panel-card">
-          <div class="panel-header"><h3>Hospital Capacity Overview</h3></div>
-          <div class="panel-body">
-            <p><strong>Total Registered Patients:</strong> ${s.patients}</p>
-            <p><strong>Active Doctors:</strong> ${s.active_doctors} of ${s.doctors}</p>
-            <p><strong>Total Cumulative Consultations:</strong> ${s.appointments}</p>
+        <div class="analytics-executive-card">
+          <div class="a-icon-wrap green"><i class="fa-solid fa-circle-check"></i></div>
+          <div class="a-info">
+            <h4>${s.completed || 0} <small style="font-size:0.85rem; font-weight:600; color:var(--success);">(${completionRate}%)</small></h4>
+            <span>Completed Visits</span>
           </div>
+        </div>
+        <div class="analytics-executive-card">
+          <div class="a-icon-wrap amber"><i class="fa-solid fa-user-doctor"></i></div>
+          <div class="a-info">
+            <h4>${s.active_doctors || 0} / ${s.doctors || 0}</h4>
+            <span>Active Staff (${staffUtilization}%)</span>
+          </div>
+        </div>
+        <div class="analytics-executive-card">
+          <div class="a-icon-wrap purple"><i class="fa-solid fa-clock-rotate-left"></i></div>
+          <div class="a-info">
+            <h4>${s.rescheduled || 0} / ${s.cancelled || 0}</h4>
+            <span>Resched / Cancelled</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Split Analytics Grid -->
+      <div class="dashboard-split-grid mb-4">
+        <!-- Card 1: Consultation Status Distribution -->
+        <div class="panel-card">
+          <div class="panel-header">
+            <h3><i class="fa-solid fa-chart-pie"></i> Consultation Status Breakdown</h3>
+          </div>
+          <div class="panel-body">
+            <div class="analytics-bar-row">
+              <div class="analytics-bar-header">
+                <span class="analytics-bar-label"><i class="fa-solid fa-calendar-check text-primary"></i> Scheduled Consultations</span>
+                <span class="analytics-bar-count">${s.scheduled || 0} (${Math.round(((s.scheduled || 0)/totalAppts)*100)}%)</span>
+              </div>
+              <div class="analytics-progress-track">
+                <div class="analytics-progress-fill fill-emerald" style="width: ${Math.round(((s.scheduled || 0)/totalAppts)*100)}%;"></div>
+              </div>
+            </div>
+
+            <div class="analytics-bar-row">
+              <div class="analytics-bar-header">
+                <span class="analytics-bar-label"><i class="fa-solid fa-circle-check text-success"></i> Completed & Finalized</span>
+                <span class="analytics-bar-count">${s.completed || 0} (${completionRate}%)</span>
+              </div>
+              <div class="analytics-progress-track">
+                <div class="analytics-progress-fill fill-green" style="width: ${completionRate}%;"></div>
+              </div>
+            </div>
+
+            <div class="analytics-bar-row">
+              <div class="analytics-bar-header">
+                <span class="analytics-bar-label"><i class="fa-solid fa-clock text-purple"></i> Rescheduled Appointments</span>
+                <span class="analytics-bar-count">${s.rescheduled || 0} (${Math.round(((s.rescheduled || 0)/totalAppts)*100)}%)</span>
+              </div>
+              <div class="analytics-progress-track">
+                <div class="analytics-progress-fill fill-purple" style="width: ${Math.round(((s.rescheduled || 0)/totalAppts)*100)}%;"></div>
+              </div>
+            </div>
+
+            <div class="analytics-bar-row">
+              <div class="analytics-bar-header">
+                <span class="analytics-bar-label"><i class="fa-solid fa-circle-xmark text-danger"></i> Cancelled Appointments</span>
+                <span class="analytics-bar-count">${s.cancelled || 0} (${cancellationRate}%)</span>
+              </div>
+              <div class="analytics-progress-track">
+                <div class="analytics-progress-fill fill-danger" style="width: ${cancellationRate}%;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2: Department / Specialization Volume -->
+        <div class="panel-card">
+          <div class="panel-header">
+            <h3><i class="fa-solid fa-stethoscope"></i> Department Consultation Volume</h3>
+          </div>
+          <div class="panel-body">
+            ${(s.specialization_distribution && s.specialization_distribution.length > 0) ? 
+              s.specialization_distribution.map(d => {
+                const pct = Math.round((d.count / totalAppts) * 100);
+                return `
+                  <div class="analytics-bar-row">
+                    <div class="analytics-bar-header">
+                      <span class="analytics-bar-label">${escapeHtml(d.specialization)}</span>
+                      <span class="analytics-bar-count">${d.count} ${pluralize(d.count, 'Visit', 'Visits')} (${pct}%)</span>
+                    </div>
+                    <div class="analytics-progress-track">
+                      <div class="analytics-progress-fill fill-sage" style="width: ${Math.max(8, pct)}%;"></div>
+                    </div>
+                  </div>
+                `;
+              }).join("") : 
+              `<div class="empty-state">No department statistics recorded yet.</div>`
+            }
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 3: Physician Workload & Performance Table -->
+      <div class="panel-card">
+        <div class="panel-header flex-between">
+          <div>
+            <h3><i class="fa-solid fa-user-doctor"></i> Medical Practitioner Workload & Completion Rate</h3>
+            <p class="panel-subtitle">Individual physician consultation distribution and clinical finalization</p>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Physician</th>
+                <th>Specialization</th>
+                <th>Total Consultations</th>
+                <th>Completed Visits</th>
+                <th>Completion Rate</th>
+                <th>Workload Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${(s.doctor_workload && s.doctor_workload.length > 0) ?
+                s.doctor_workload.map(d => {
+                  const docTotal = Math.max(1, d.total_consultations || 0);
+                  const rate = Math.round(((d.completed_count || 0) / docTotal) * 100);
+                  return `
+                    <tr>
+                      <td>
+                        <div class="user-inline-cell">
+                          <div class="avatar-circle-sm">${getDoctorInitial(d.name)}</div>
+                          <div>
+                            <strong>${escapeHtml(d.name)}</strong>
+                            <span class="sub-id">Staff ID: #${d.id}</span>
+                          </div>
+                        </div>
+                      </td>
+                      <td>${escapeHtml(d.specialization)}</td>
+                      <td><strong>${d.total_consultations || 0}</strong></td>
+                      <td><span class="status-badge completed">${d.completed_count || 0}</span></td>
+                      <td>
+                        <div style="display:flex; align-items:center; gap:0.5rem; min-width:130px;">
+                          <div class="analytics-progress-track" style="flex:1; height:7px;">
+                            <div class="analytics-progress-fill fill-green" style="width:${rate}%;"></div>
+                          </div>
+                          <span style="font-size:0.78rem; font-weight:700; color:var(--text-primary);">${rate}%</span>
+                        </div>
+                      </td>
+                      <td>
+                        <span class="badge-count">
+                          ${d.total_consultations > 5 ? 'High Volume' : d.total_consultations > 0 ? 'Active' : 'Standby'}
+                        </span>
+                      </td>
+                    </tr>
+                  `;
+                }).join("") :
+                `<tr><td colspan="6" class="text-center py-4 text-muted">No physician workload data available.</td></tr>`
+              }
+            </tbody>
+          </table>
         </div>
       </div>
     `;
@@ -2290,16 +2720,29 @@ async function loadAdminAuditLogs() {
   const res = await apiRequest("/api/history");
   const tbody = document.getElementById("adminAuditTbody");
   if (res.ok && Array.isArray(res.data)) {
-    tbody.innerHTML = res.data.map(h => `
-      <tr>
-        <td>#${h.id}</td>
-        <td>#${h.appointment_id}</td>
-        <td>${escapeHtml(h.previous_status || 'None')} &rarr; <strong>${escapeHtml(h.new_status)}</strong></td>
-        <td>${escapeHtml(h.changed_by)} <span style="font-size:0.72rem; color:var(--text-secondary);">(${escapeHtml(h.role || 'System')})</span></td>
-        <td>${escapeHtml(h.reason || 'None')}</td>
-        <td style="font-size:0.75rem; color:var(--text-secondary);">${formatTimestamp(h.timestamp)}</td>
-      </tr>
-    `).join("");
+    tbody.innerHTML = res.data.map(h => {
+      const prev = h.previous_status || "Initial";
+      const next = h.new_status;
+      return `
+        <tr>
+          <td><span class="sub-id">#${h.id}</span></td>
+          <td><strong>#${h.appointment_id}</strong></td>
+          <td>
+            <span class="status-badge ${prev.toLowerCase()}" style="font-size:0.7rem; padding:2px 6px;">${prev}</span>
+            <span style="color:var(--accent); font-weight:700; margin:0 4px;">&rarr;</span>
+            <span class="status-badge ${next.toLowerCase()}" style="font-size:0.7rem; padding:2px 6px;">${next}</span>
+          </td>
+          <td>
+            <strong>${escapeHtml(h.changed_by)}</strong>
+            <span class="sub-id">${escapeHtml(h.role || 'System')}</span>
+          </td>
+          <td style="max-width:240px; font-size:0.84rem; line-height:1.4;">${escapeHtml(h.reason || 'Status transition logged by system')}</td>
+          <td style="font-size:0.78rem; font-weight:600; color:var(--text-secondary); white-space:nowrap;">
+            ${formatTimestamp(h.timestamp)}
+          </td>
+        </tr>
+      `;
+    }).join("");
   }
 }
 
