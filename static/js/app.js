@@ -892,7 +892,10 @@ function renderDashboardRecentCare(completedAppts, rxList) {
       type: "prescription",
       date: r.date_issued || r.created_at || todayStr(),
       title: r.medication_name,
-      subtitle: `${r.dosage || ""} &bull; Prescribed by Dr. ${r.doctor_name || "Specialist"}`,
+      subtitle: (() => {
+        const docLabel = (r.doctor_name && r.doctor_name.startsWith("Dr.")) ? r.doctor_name : `Dr. ${r.doctor_name || "Specialist"}`;
+        return r.dosage ? `${escapeHtml(r.dosage)} &bull; Prescribed by ${escapeHtml(docLabel)}` : `Prescribed by ${escapeHtml(docLabel)}`;
+      })(),
       status: "Verified"
     });
   });
@@ -1058,7 +1061,7 @@ function selectDoctorForBooking(doctorId) {
 
   document.getElementById("selectedDoctorId").value = doc.id;
   document.getElementById("selectedDoctorName").textContent = doc.name;
-  document.getElementById("selectedDoctorSpec").textContent = `${doc.specialization} &bull; ${doc.qualifications || "MD, MBBS"}`;
+  document.getElementById("selectedDoctorSpec").textContent = `${doc.specialization} • ${doc.qualifications || "MD, MBBS"}`;
 
   renderBookingDoctorSelection();
   handleBookingDateChange();
