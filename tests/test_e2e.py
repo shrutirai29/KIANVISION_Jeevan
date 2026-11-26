@@ -20,9 +20,10 @@ def run_e2e_flow():
     res = client.post("/api/patients", json=reg_payload)
     data = res.get_json()
     if res.status_code == 400 and "already exists" in data.get("error", ""):
-        # Fetch existing
-        res_list = client.get("/api/patients")
-        p_id = [p["id"] for p in res_list.get_json() if p["email"] == reg_payload["email"]][0]
+        # Fetch existing by logging in as the patient
+        res_login = client.post("/api/auth/login", json={"role": "Patient", "identifier": reg_payload["email"], "password": "password123"})
+        assert res_login.status_code == 200, f"Fallback login failed: {res_login.get_json()}"
+        p_id = res_login.get_json()["user"]["id"]
     else:
         assert res.status_code == 201, f"Registration failed: {data}"
         p_id = data["patient_id"]

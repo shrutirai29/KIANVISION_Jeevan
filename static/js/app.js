@@ -54,9 +54,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   // Check Current Session
   await checkAuthSession();
 
-  // Load Initial Doctors and System Summary
+  // Load Initial Doctors
   await loadDoctors();
-  await loadSystemSummary();
 
   // Initialize booking date to today
   const today = new Date().toISOString().split("T")[0];
@@ -515,8 +514,8 @@ function setBtnLoading(btn, isLoading) {
 // Global Accessibility: Close active modals on Escape key
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
-    document.querySelectorAll(".modal.active").forEach(m => {
-      m.classList.remove("active");
+    document.querySelectorAll(".modal-backdrop.show").forEach(m => {
+      m.classList.remove("show");
     });
   }
 });
@@ -542,6 +541,7 @@ async function handlePatientAuthSubmit(e) {
       currentRole = "Patient";
       if (res.data.csrf_token) csrfToken = res.data.csrf_token;
       updateAuthUI();
+      switchPortal("patient");
       showToast(`Welcome back, ${currentUser.name}!`, "success");
       loadNotifications();
     } else {
@@ -570,6 +570,7 @@ async function handleDoctorAuthSubmit(e) {
       currentRole = "Doctor";
       if (res.data.csrf_token) csrfToken = res.data.csrf_token;
       updateAuthUI();
+      switchPortal("doctor");
       const docSalutation = currentUser.name.startsWith("Dr.") ? currentUser.name : `Dr. ${currentUser.name}`;
       showToast(`Welcome, ${docSalutation}!`, "success");
       loadNotifications();
@@ -598,7 +599,9 @@ async function handleAdminAuthSubmit(e) {
       currentRole = "Admin";
       if (res.data.csrf_token) csrfToken = res.data.csrf_token;
       updateAuthUI();
+      switchPortal("admin");
       showToast("Hospital Administrator authenticated.", "success");
+      loadNotifications();
     } else {
       showToast(res.data.error || "Invalid administrator credentials", "error");
     }

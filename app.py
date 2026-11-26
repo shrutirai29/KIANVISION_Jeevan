@@ -266,6 +266,7 @@ def mark_all_notifications_read():
 # System Summary & Hospital Analytics
 # -----------------------------------------------------------------------------
 @app.route("/api/summary", methods=["GET"])
+@role_required(["Admin"])
 def get_summary():
     stats = service.get_system_summary()
     return jsonify(stats)
@@ -352,11 +353,15 @@ def update_doctor_schedule(doctor_id):
         return jsonify({"error": "Invalid or missing CSRF token", "success": False}), 403
     data = request.json or {}
     role, _ = get_current_user_context()
+    try:
+        slot_dur = int(data.get("slot_duration_mins", 60))
+    except (ValueError, TypeError):
+        return jsonify({"error": "Invalid slot_duration_mins value.", "success": False}), 400
     res = service.update_doctor_schedule(
         doctor_id=doctor_id,
         working_hours_start=data.get("working_hours_start", "09:00 AM"),
         working_hours_end=data.get("working_hours_end", "05:00 PM"),
-        slot_duration_mins=int(data.get("slot_duration_mins", 60)),
+        slot_duration_mins=slot_dur,
         requester_role=role
     )
     status_code = 200 if res["success"] else 400
@@ -368,14 +373,17 @@ def update_doctor_status(doctor_id):
     if not verify_csrf():
         return jsonify({"error": "Invalid or missing CSRF token", "success": False}), 403
     data = request.json or {}
-    is_active = int(data.get("is_active", 1))
+    try:
+        is_active = int(data.get("is_active", 1))
+    except (ValueError, TypeError):
+        return jsonify({"error": "Invalid is_active value.", "success": False}), 400
     role, _ = get_current_user_context()
     res = service.update_doctor_status(doctor_id, is_active, requester_role=role)
     status_code = 200 if res["success"] else 400
     return jsonify(res), status_code
 
 @app.route("/api/doctors/<int:doctor_id>/profile", methods=["PUT"])
-@login_required
+@role_required(["Doctor", "Admin"])
 def update_doctor_profile(doctor_id):
     if not verify_csrf():
         return jsonify({"error": "Invalid or missing CSRF token", "success": False}), 403
@@ -406,6 +414,7 @@ def get_doctor_slots(doctor_id):
 # Patient Endpoints
 # -----------------------------------------------------------------------------
 @app.route("/api/patients", methods=["GET"])
+@role_required(["Admin"])
 def get_patients():
     patients = service.list_patients()
     return jsonify(patients)
@@ -462,6 +471,13 @@ def get_current_patient_prescriptions():
     prescriptions = service.get_patient_prescriptions(user_id, requester_id=user_id, requester_role=role)
     return jsonify(prescriptions)
 
+@app.route("/api/patients/me/records", methods=["GET"])
+@role_required(["Patient"])
+def get_current_patient_records():
+    role, user_id = get_current_user_context()
+    records = service.get_past_appointment_records(patient_id=user_id, requester_id=user_id, requester_role=role)
+    return jsonify(records)
+
 @app.route("/api/patients/<int:patient_id>", methods=["GET"])
 @login_required
 def get_patient(patient_id):
@@ -491,6 +507,7 @@ def update_patient_status(patient_id):
 # Appointment Endpoints
 # -----------------------------------------------------------------------------
 @app.route("/api/appointments", methods=["GET"])
+@login_required
 def get_appointments():
     role, user_id = get_current_user_context()
     patient_id = request.args.get("patient_id", type=int)
@@ -515,14 +532,18 @@ def book_appointment():
         return jsonify({"error": "Invalid or missing CSRF token", "success": False}), 403
     data = request.json or {}
     role, user_id = get_current_user_context()
-    if role and role.lower() == "patient":
-        patient_id_val = int(user_id)
-    else:
-        patient_id_val = int(data.get("patient_id", 0))
+    try:
+        if role and role.lower() == "patient":
+            patient_id_val = int(user_id)
+        else:
+            patient_id_val = int(data.get("patient_id", 0))
+        doctor_id_val = int(data.get("doctor_id", 0))
+    except (ValueError, TypeError):
+        return jsonify({"error": "Invalid patient_id or doctor_id.", "success": False}), 400
 
     res = service.book_appointment(
         patient_id=patient_id_val,
-        doctor_id=int(data.get("doctor_id", 0)),
+        doctor_id=doctor_id_val,
         appointment_date=data.get("appointment_date", ""),
         time_slot=data.get("time_slot", ""),
         notes=data.get("notes", ""),

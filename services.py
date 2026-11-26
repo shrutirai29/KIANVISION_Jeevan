@@ -578,11 +578,25 @@ class HealthcareService:
     # =========================================================================
     # 3. AVAILABILITY & SLOTS
     # =========================================================================
+    @staticmethod
+    def _is_slot_within_working_hours(slot_str: str, start_str: str, end_str: str) -> bool:
+        """Check whether a time slot falls within the doctor's configured working hours."""
+        try:
+            slot_t = datetime.strptime(slot_str.strip(), "%I:%M %p").time()
+            start_t = datetime.strptime((start_str or "09:00 AM").strip(), "%I:%M %p").time()
+            end_t = datetime.strptime((end_str or "05:00 PM").strip(), "%I:%M %p").time()
+            return start_t <= slot_t <= end_t
+        except ValueError:
+            return True
+
     def get_available_slots(self, doctor_id: int, appointment_date: str) -> list:
         """Get list of available time slots for a given doctor and date."""
         doc = self.get_doctor_by_id(doctor_id)
         if not doc or doc.get("is_active") == 0:
             return []
+
+        start_hr = doc.get("working_hours_start", "09:00 AM")
+        end_hr = doc.get("working_hours_end", "05:00 PM")
 
         with get_connection(self.db_path) as conn:
             cursor = conn.cursor()
@@ -594,6 +608,8 @@ class HealthcareService:
 
             slots = []
             for slot in validators.TIME_SLOTS:
+                if not self._is_slot_within_working_hours(slot, start_hr, end_hr):
+                    continue
                 slots.append({
                     "slot": slot,
                     "available": slot.upper() not in booked_slots
@@ -641,6 +657,15 @@ class HealthcareService:
         valid_slot, slot_val = validators.validate_time_slot(time_slot)
         if not valid_slot:
             return {"success": False, "error": slot_val}
+
+        if not self._is_slot_within_working_hours(slot_val, doctor.get("working_hours_start"), doctor.get("working_hours_end")):
+            return {
+                "success": False,
+                "error": f"Time slot {slot_val} is outside {doctor['name']}'s working hours ({doctor.get('working_hours_start', '09:00 AM')} - {doctor.get('working_hours_end', '05:00 PM')})."
+            }
+
+        if notes and len(notes.strip()) > 2000:
+            return {"success": False, "error": "Appointment notes cannot exceed 2000 characters."}
 
         now = datetime.now().isoformat()
 
@@ -910,6 +935,13 @@ class HealthcareService:
         if not valid_slot:
             return {"success": False, "error": slot_val}
 
+        doc = self.get_doctor_by_id(appt["doctor_id"])
+        if doc and not self._is_slot_within_working_hours(slot_val, doc.get("working_hours_start"), doc.get("working_hours_end")):
+            return {
+                "success": False,
+                "error": f"Time slot {slot_val} is outside {doc['name']}'s working hours ({doc.get('working_hours_start', '09:00 AM')} - {doc.get('working_hours_end', '05:00 PM')})."
+            }
+
         now = datetime.now().isoformat()
 
         conn = get_connection(self.db_path)
@@ -1009,13 +1041,17 @@ class HealthcareService:
         elif r_role != "admin":
             return {"success": False, "error": "Unauthorized role attempting an operation."}
 
-        # Validate clinical diagnosis
-        if not diagnosis or not diagnosis.strip():
-            return {"success": False, "error": "Diagnosis is required to complete an appointment."}
+        # Validate clinical diagnosis and text bounds
+        v_diag, diag_val = validators.validate_text(diagnosis, "Diagnosis", min_len=1, max_len=2000)
+        if not v_diag:
+            return {"success": False, "error": diag_val if "cannot be empty" not in diag_val else "Diagnosis is required to complete an appointment."}
 
-        diag_val = diagnosis.strip()
         rx_val = prescription.strip() if prescription else ""
+        if len(rx_val) > 2000:
+            return {"success": False, "error": "Prescription cannot exceed 2000 characters."}
         rec_val = recommendations.strip() if recommendations else ""
+        if len(rec_val) > 2000:
+            return {"success": False, "error": "Recommendations cannot exceed 2000 characters."}
         now = datetime.now().isoformat()
 
         with get_connection(self.db_path) as conn:
@@ -1038,9 +1074,10 @@ class HealthcareService:
             conn.commit()
 
         # Notify patient that consultation summary & clinical notes are ready
+        doc_label = appt["doctor_name"] if str(appt["doctor_name"]).startswith("Dr.") else f"Dr. {appt['doctor_name']}"
         self.create_notification(
             "Patient", appt["patient_id"], "Clinical Notes Available",
-            f"Dr. {appt['doctor_name']} has finalized your consultation record. Diagnosis: {diag_val}. Your prescription is available in your portal.",
+            f"{doc_label} has finalized your consultation record. Diagnosis: {diag_val}. Your prescription is available in your portal.",
             "clinical"
         )
 
