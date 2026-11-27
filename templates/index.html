@@ -14,6 +14,18 @@
 </head>
 <body>
 
+  <!-- Subtle Atmospheric Healthcare Backdrop Layer (Non-interactive) -->
+  <div class="app-backdrop-layer" aria-hidden="true">
+    <div class="backdrop-orb backdrop-orb-top"></div>
+    <div class="backdrop-orb backdrop-orb-bottom"></div>
+    <svg class="backdrop-curves" viewBox="0 0 1440 900" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+      <path d="M-80 180C220 80 460 320 780 200C1100 80 1280 260 1520 140" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.06"/>
+      <path d="M-80 680C260 560 520 780 860 660C1200 540 1320 700 1520 600" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.05"/>
+      <circle cx="1260" cy="180" r="210" stroke="currentColor" stroke-width="1" stroke-opacity="0.045"/>
+      <circle cx="1260" cy="180" r="140" stroke="currentColor" stroke-width="1" stroke-opacity="0.045"/>
+    </svg>
+  </div>
+
   <!-- Toast Container for Notifications (Body Level for Auth & Authenticated views) -->
   <div id="toastContainer" class="toast-container"></div>
 
@@ -21,22 +33,77 @@
   <!-- STANDALONE AUTHENTICATION PAGE (Visible when logged out) -->
   <!-- ===================================================================== -->
   <div id="authLayout" class="auth-page-layout">
-    <div class="auth-page-container">
-      
-      <!-- Minimal Centered Brand Header -->
-      <header class="auth-brand-header">
-        <div class="auth-brand-mark">
-          <i class="fa-solid fa-heart-pulse"></i>
-        </div>
-        <h1 class="auth-brand-title">KIANVISION <span>HEALTH</span></h1>
-        <p class="auth-brand-tagline">Care, Connected. Healthcare Simplified.</p>
-        <div class="auth-trust-pill">
-          <i class="fa-solid fa-shield-halved"></i> HIPAA-Compliant • 256-Bit Encrypted Healthcare Network
-        </div>
-      </header>
+    <div class="auth-split-wrapper">
 
-      <!-- Centered Authentication Card with Role Tabs -->
-      <div class="auth-card-container">
+      <!-- Left Architectural Brand & Clinical Showcase Panel -->
+      <aside class="auth-showcase-panel">
+        <div class="showcase-ornament" aria-hidden="true">
+          <svg viewBox="0 0 400 400" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="320" cy="80" r="160" stroke="#78A68F" stroke-width="1" stroke-opacity="0.22"/>
+            <circle cx="320" cy="80" r="105" stroke="#78A68F" stroke-width="1" stroke-opacity="0.16"/>
+            <path d="M-20 340C80 270 180 370 300 290C360 250 400 260 440 240" stroke="#E3EFE8" stroke-width="1.2" stroke-opacity="0.14"/>
+          </svg>
+        </div>
+
+        <div class="showcase-top">
+          <div class="showcase-brand-row">
+            <div class="auth-brand-mark">
+              <i class="fa-solid fa-heart-pulse"></i>
+            </div>
+            <div>
+              <h1 class="showcase-brand-title">KIANVISION <span>HEALTH</span></h1>
+              <p class="showcase-brand-tagline">Care, Connected. Healthcare, Simplified.</p>
+            </div>
+          </div>
+
+          <h2 class="showcase-headline">Calm, intelligent care coordination for modern clinics.</h2>
+          <p class="showcase-lead">
+            A unified digital healthcare platform connecting patients, attending physicians, and hospital operations with encrypted precision.
+          </p>
+
+          <ul class="showcase-pillars">
+            <li>
+              <span class="pillar-icon"><i class="fa-regular fa-calendar-check"></i></span>
+              <div>
+                <strong>Real-Time Slot Precision</strong>
+                <span>Atomic booking conflict protection across specialist schedules.</span>
+              </div>
+            </li>
+            <li>
+              <span class="pillar-icon"><i class="fa-solid fa-notes-medical"></i></span>
+              <div>
+                <strong>Immutable Clinical Records</strong>
+                <span>Structured diagnosis, prescriptions, and follow-up guidance.</span>
+              </div>
+            </li>
+            <li>
+              <span class="pillar-icon"><i class="fa-solid fa-shield-halved"></i></span>
+              <div>
+                <strong>HIPAA-Grade Governance</strong>
+                <span>Role-isolated portals with append-only operational audit trails.</span>
+              </div>
+            </li>
+          </ul>
+        </div>
+
+        <div class="showcase-footer-pill">
+          <i class="fa-solid fa-lock"></i> 256-Bit Encrypted &bull; Role-Based Access &bull; Clinical Integrity
+        </div>
+      </aside>
+
+      <!-- Right Authentication Form Panel -->
+      <div class="auth-form-panel">
+        <!-- Mobile-only compact brand header (hidden on desktop split view) -->
+        <header class="auth-brand-header auth-mobile-brand">
+          <div class="auth-brand-mark">
+            <i class="fa-solid fa-heart-pulse"></i>
+          </div>
+          <h1 class="auth-brand-title">KIANVISION <span>HEALTH</span></h1>
+          <p class="auth-brand-tagline">Care, Connected. Healthcare, Simplified.</p>
+        </header>
+
+        <!-- Centered Authentication Card with Role Tabs -->
+        <div class="auth-card-container">
         
         <!-- Role Selector Tabs -->
         <div class="auth-role-tabs" role="tablist" aria-label="Sign-in role selection">
@@ -176,14 +243,15 @@
 
       <!-- Minimal Auth Footer -->
       <footer class="auth-minimal-footer">
-        <p>&copy; 2026 KIANVISION HEALTH System. All clinical operations secured & encrypted.</p>
+        <p>&copy; 2026 KIANVISION HEALTH System. All clinical operations secured &amp; encrypted.</p>
         <div class="auth-footer-links">
-          <span>HIPAA Verified</span> • <span>Role-Based Access</span> • <span>Confidential Health Network</span>
+          <span>HIPAA Verified</span> &bull; <span>Role-Based Access</span> &bull; <span>Confidential Health Network</span>
         </div>
       </footer>
 
-    </div>
-  </div>
+      </div><!-- /.auth-form-panel -->
+    </div><!-- /.auth-split-wrapper -->
+  </div><!-- /#authLayout -->
 
   <!-- ===================================================================== -->
   <!-- AUTHENTICATED APPLICATION SHELL (Visible ONLY when authenticated) -->
