@@ -1593,33 +1593,54 @@ async function loadDoctorDashboard() {
 
     const allCompleted = appts.filter(a => a.status === "Completed");
 
-    // Welcome Greeting
+    // Welcome Greeting & Doctor Hero Identity
     document.getElementById("doctorGreeting").textContent = `${greeting}, ${docName}`;
     const subTitleEl = document.getElementById("doctorSpecialtySubtitle");
     if (subTitleEl) {
-      subTitleEl.textContent = `You have ${waitingToday.length} ${pluralize(waitingToday.length, "consultation", "consultations")} scheduled in queue today. Review your queue and continue patient care.`;
+      subTitleEl.textContent = `Your clinical workspace is ready. You have ${todayAll.length} ${pluralize(todayAll.length, "appointment", "appointments")} scheduled today (${waitingToday.length} waiting in queue).`;
+    }
+
+    const avatarEl = document.getElementById("doctorHeroAvatar");
+    if (avatarEl) {
+      const cleanName = currentUser.name.replace(/^Dr\.\s*/i, "").trim();
+      const initials = cleanName.split(/\s+/).slice(0, 2).map(w => w.charAt(0).toUpperCase()).join("") || "DR";
+      avatarEl.textContent = initials;
+    }
+    const specEl = document.getElementById("doctorHeroSpecialty");
+    if (specEl) {
+      specEl.innerHTML = `<i class="fa-solid fa-stethoscope"></i> ${escapeHtml(currentUser.specialization || "Clinical Practice")}`;
+    }
+    const dateEl = document.getElementById("doctorHeroDate");
+    if (dateEl) {
+      dateEl.innerHTML = `<i class="fa-regular fa-calendar"></i> ${formatFullDate(today)}`;
+    }
+    const availEl = document.getElementById("doctorHeroAvailability");
+    if (availEl) {
+      const isAvail = currentUser.is_active !== 0;
+      availEl.className = `doctor-availability-pill ${isAvail ? "" : "is-offline"}`;
+      availEl.innerHTML = `<span class="status-dot-sm"></span> ${isAvail ? "Available for consultations" : "Currently unavailable"}`;
     }
 
     // Workload Summary (4 Metrics)
     const tEl = document.getElementById("dMetricToday");
     const tLbl = document.getElementById("dMetricTodayLabel");
     if (tEl) tEl.textContent = todayAll.length;
-    if (tLbl) tLbl.textContent = pluralize(todayAll.length, "Today's visit", "Today's visits");
+    if (tLbl) tLbl.textContent = pluralize(todayAll.length, "Today's Appointment", "Today's Appointments");
 
     const wEl = document.getElementById("dMetricWaiting");
     const wLbl = document.getElementById("dMetricWaitingLabel");
     if (wEl) wEl.textContent = waitingToday.length;
-    if (wLbl) wLbl.textContent = pluralize(waitingToday.length, "Patient waiting", "Waiting in queue");
+    if (wLbl) wLbl.textContent = pluralize(waitingToday.length, "Patient Waiting", "Waiting in Queue");
 
     const cEl = document.getElementById("dMetricCompleted");
     const cLbl = document.getElementById("dMetricCompletedLabel");
     if (cEl) cEl.textContent = completedToday.length;
-    if (cLbl) cLbl.textContent = pluralize(completedToday.length, "Completed today", "Completed today");
+    if (cLbl) cLbl.textContent = "Completed Consultations";
 
     const rEl = document.getElementById("dMetricRemaining");
     const rLbl = document.getElementById("dMetricRemainingLabel");
     if (rEl) rEl.textContent = remainingToday;
-    if (rLbl) rLbl.textContent = pluralize(remainingToday, "Remaining visit", "Remaining today");
+    if (rLbl) rLbl.textContent = pluralize(remainingToday, "Remaining Visit", "Remaining Today");
 
     const badgeEl = document.getElementById("dQueueCountBadge");
     if (badgeEl) badgeEl.textContent = `${waitingToday.length} Waiting`;
@@ -1627,8 +1648,9 @@ async function loadDoctorDashboard() {
     // Render Next Patient Hero Card
     renderDoctorNextPatient(waitingToday[0]);
 
-    // Render Today's Queue List on Dashboard
+    // Render Today's Queue List & Schedule Timeline on Dashboard
     renderDoctorDashboardQueue(todayAll);
+    renderDoctorDashboardTimeline(todayAll);
 
     // Render Bottom Split Section
     renderDoctorRecentCompleted(allCompleted);
@@ -1698,7 +1720,13 @@ function renderDoctorDashboardQueue(todayAppts) {
   if (!container) return;
 
   if (!todayAppts || todayAppts.length === 0) {
-    container.innerHTML = `<div class="empty-state">No consultations scheduled for today. Your clinical queue is clear.</div>`;
+    container.innerHTML = `
+      <div class="empty-state-clinical">
+        <div class="esc-icon"><i class="fa-solid fa-calendar-check"></i></div>
+        <h4>No appointments today</h4>
+        <p>Your clinical queue is clear. Enjoy the extra breathing room.</p>
+      </div>
+    `;
     return;
   }
 
@@ -1725,7 +1753,7 @@ function renderDoctorDashboardQueue(todayAppts) {
         <div class="dqi-actions">
           ${isWaiting ? `
             <button type="button" class="btn btn-primary btn-sm" onclick="openConsultationModal(${a.id})">
-              <i class="fa-solid fa-stethoscope"></i> Start Consultation
+              <i class="fa-solid fa-stethoscope"></i> Open Consultation
             </button>
           ` : ''}
           ${a.status === 'Completed' ? `
@@ -1737,6 +1765,50 @@ function renderDoctorDashboardQueue(todayAppts) {
       </div>
     `;
   }).join("");
+}
+
+function renderDoctorDashboardTimeline(todayAppts) {
+  const container = document.getElementById("doctorDashboardTimeline");
+  if (!container) return;
+
+  if (!todayAppts || todayAppts.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state-clinical compact">
+        <div class="esc-icon"><i class="fa-regular fa-clock"></i></div>
+        <h4>Open schedule today</h4>
+        <p>No time slots are booked on your clinical calendar today.</p>
+      </div>
+    `;
+    return;
+  }
+
+  let highlightedNext = false;
+  container.innerHTML = `
+    <div class="clinical-timeline">
+      ${todayAppts.map(a => {
+        const isWaiting = (a.status === "Scheduled" || a.status === "Rescheduled");
+        const isNext = isWaiting && !highlightedNext;
+        if (isNext) highlightedNext = true;
+        const isDone = a.status === "Completed";
+        const isCancelled = a.status === "Cancelled";
+        return `
+          <div class="ct-item ${isNext ? 'is-active' : ''} ${isDone ? 'is-completed' : ''} ${isCancelled ? 'is-cancelled' : ''}" onclick="${isWaiting ? `openConsultationModal(${a.id})` : (isDone ? `openClinicalSummaryModal(${a.id})` : '')}">
+            <div class="ct-time">${escapeHtml(a.time_slot)}</div>
+            <div class="ct-track" aria-hidden="true">
+              <span class="ct-dot"></span>
+            </div>
+            <div class="ct-content">
+              <div class="ct-title-row">
+                <strong>${escapeHtml(a.patient_name)}</strong>
+                <span class="status-badge ${a.status.toLowerCase()}">${a.status}</span>
+              </div>
+              <p class="ct-reason">${escapeHtml(a.notes || "General Consultation")}</p>
+            </div>
+          </div>
+        `;
+      }).join("")}
+    </div>
+  `;
 }
 
 function renderDoctorRecentCompleted(completedList) {
@@ -2217,19 +2289,19 @@ function loadDoctorSchedule() {
     </div>
 
     <h4 class="text-sm font-bold text-primary mb-2"><i class="fa-regular fa-calendar-check"></i> WEEKLY OPERATING SCHEDULE</h4>
-    <div class="weekly-schedule-grid">
+    <div class="weekly-schedule-list">
       ${days.map(d => `
-        <div class="weekly-day-card ${isActive ? 'active-day' : 'inactive-day'}">
-          <div class="day-header font-bold text-primary">${d}</div>
-          <div class="day-hours font-semibold">${isActive ? `${start} &ndash; ${end}` : 'Off Duty'}</div>
-          <div class="day-status text-xs">${isActive ? 'Available' : 'Unavailable'}</div>
+        <div class="weekly-day-row ${isActive ? 'active-day' : 'inactive-day'}">
+          <div class="wdr-day"><i class="fa-regular fa-calendar"></i> <span>${d}</span></div>
+          <div class="wdr-hours">${isActive ? `${start} &ndash; ${end}` : 'Off Duty'}</div>
+          <div class="wdr-status"><span class="status-badge ${isActive ? 'completed' : 'cancelled'}"><span class="status-dot-sm"></span> ${isActive ? 'Available' : 'Unavailable'}</span></div>
         </div>
       `).join("")}
       ${weekendDays.map(d => `
-        <div class="weekly-day-card weekend-day">
-          <div class="day-header font-bold text-muted">${d}</div>
-          <div class="day-hours text-muted">Weekend Closed</div>
-          <div class="day-status text-xs text-muted">On-Call Only</div>
+        <div class="weekly-day-row weekend-day">
+          <div class="wdr-day"><i class="fa-regular fa-calendar"></i> <span>${d}</span></div>
+          <div class="wdr-hours">Weekend Closed</div>
+          <div class="wdr-status"><span class="status-badge pending">On-Call Only</span></div>
         </div>
       `).join("")}
     </div>

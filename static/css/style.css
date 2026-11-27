@@ -3588,5 +3588,483 @@ h1, h2, h3, h4,
   }
 }
 
+/* ==========================================================================
+   DOCTOR PORTAL — PREMIUM CLINICAL WORKSPACE REDESIGN (NO BLUE)
+   ========================================================================== */
+
+/* Doctor Identity Hero Banner */
+.doctor-hero-banner {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 1.75rem 2rem;
+  margin-bottom: 1.75rem;
+  background: linear-gradient(135deg, #FFFFFF 0%, #F8FBF9 62%, #E9F3ED 100%);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  box-shadow: 0 6px 24px rgba(23, 74, 58, 0.055);
+}
+
+.doctor-hero-art {
+  position: absolute;
+  right: -12px;
+  top: -8px;
+  width: 340px;
+  height: 170px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.doctor-hero-main {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 1.35rem;
+  min-width: 0;
+}
+
+.doctor-hero-avatar {
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+  color: #FFFFFF;
+  font-family: var(--font-heading);
+  font-size: 1.35rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 20px rgba(23, 74, 58, 0.2);
+}
+
+.doctor-hero-copy {
+  min-width: 0;
+}
+
+.doctor-hero-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.55rem;
+}
+
+.doctor-availability-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.28rem 0.72rem;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--primary);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.doctor-availability-pill.is-offline {
+  background: var(--status-cancelled-bg);
+  color: var(--danger);
+}
+
+.doctor-hero-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.68rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.doctor-hero-copy h2 {
+  font-size: clamp(1.55rem, 2.3vw, 2.15rem);
+  font-weight: 800;
+  color: var(--text-primary);
+  margin: 0 0 0.3rem 0;
+  line-height: 1.18;
+}
+
+.doctor-hero-copy p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.94rem;
+  line-height: 1.5;
+}
+
+.doctor-hero-actions {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+}
+
+/* Doctor KPI Cards Grid */
+.doctor-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.25rem;
+  margin-bottom: 1.75rem;
+}
+
+.doctor-kpi-card {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 1.35rem 1.45rem;
+  box-shadow: 0 3px 14px rgba(23, 74, 58, 0.045);
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.2s ease;
+}
+
+.doctor-kpi-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 26px rgba(23, 74, 58, 0.09);
+  border-color: var(--accent);
+}
+
+.doctor-kpi-card.kpi-emerald { border-top: 3px solid var(--primary); }
+.doctor-kpi-card.kpi-amber   { border-top: 3px solid var(--warning); }
+.doctor-kpi-card.kpi-green   { border-top: 3px solid var(--success); }
+.doctor-kpi-card.kpi-sage    { border-top: 3px solid var(--purple); }
+
+.dkpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.95rem;
+}
+
+.dkpi-arrow {
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  opacity: 0.55;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.doctor-kpi-card:hover .dkpi-arrow {
+  opacity: 1;
+  color: var(--primary);
+  transform: translate(1px, -1px);
+}
+
+.dkpi-value {
+  font-family: var(--font-heading);
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 0.32rem;
+}
+
+.dkpi-label {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 0.18rem;
+}
+
+.dkpi-sub {
+  font-size: 0.77rem;
+  color: var(--text-secondary);
+}
+
+/* Featured Next Appointment Card */
+.doctor-next-featured {
+  border: 1px solid rgba(47, 107, 85, 0.28);
+  box-shadow: 0 8px 26px rgba(23, 74, 58, 0.07);
+}
+
+/* Two-Column Clinical Command Grid: Queue + Schedule Timeline */
+.doctor-command-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+/* Vertical Schedule Timeline */
+.clinical-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.ct-item {
+  display: grid;
+  grid-template-columns: 74px 20px minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: stretch;
+  padding: 0.65rem 0.75rem;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: background-color 0.16s ease, transform 0.16s ease;
+}
+
+.ct-item:hover {
+  background: #F6F9F7;
+}
+
+.ct-item.is-active {
+  background: var(--accent-soft);
+  border: 1px solid rgba(47, 107, 85, 0.25);
+}
+
+.ct-time {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--primary);
+  padding-top: 0.15rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ct-track {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+.ct-track::before {
+  content: '';
+  position: absolute;
+  top: 0.9rem;
+  bottom: -0.9rem;
+  width: 2px;
+  background: var(--border);
+}
+
+.ct-item:last-child .ct-track::before {
+  display: none;
+}
+
+.ct-dot {
+  position: relative;
+  z-index: 1;
+  margin-top: 0.3rem;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2.5px solid var(--accent);
+}
+
+.ct-item.is-active .ct-dot {
+  background: var(--primary);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px rgba(23, 74, 58, 0.16);
+}
+
+.ct-item.is-completed .ct-dot {
+  background: var(--success);
+  border-color: var(--success);
+}
+
+.ct-item.is-cancelled .ct-dot {
+  background: var(--danger);
+  border-color: var(--danger);
+}
+
+.ct-content {
+  min-width: 0;
+}
+
+.ct-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.2rem;
+}
+
+.ct-title-row strong {
+  font-size: 0.9rem;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ct-reason {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Clinical Note Editor (Consultation Workspace Modal) */
+.clinical-note-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+  margin-bottom: 1rem;
+}
+
+.clinical-field-card {
+  margin-bottom: 0 !important;
+  padding: 0.95rem 1.05rem;
+  background: #FAFBF9;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.clinical-field-card label {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--primary);
+  margin-bottom: 0.5rem;
+}
+
+.clinical-field-card .form-control {
+  background: #FFFFFF;
+  border-radius: 10px;
+  padding: 0.72rem 0.9rem;
+}
+
+/* Weekly Operating Schedule (Clean Horizontal Rows) */
+.weekly-schedule-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.weekly-day-row {
+  display: grid;
+  grid-template-columns: 150px 1fr auto;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.85rem 1.05rem;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.weekly-day-row.weekend-day {
+  background: #FAFBF9;
+  opacity: 0.85;
+}
+
+.wdr-day {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-size: 0.9rem;
+}
+
+.wdr-day i {
+  color: var(--primary);
+}
+
+.wdr-hours {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+/* Clinical Empty States */
+.empty-state-clinical {
+  text-align: center;
+  padding: 2.25rem 1.5rem;
+  border: 1px dashed var(--border);
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(227, 239, 232, 0.22) 0%, rgba(255, 255, 255, 0.6) 100%);
+}
+
+.empty-state-clinical.compact {
+  padding: 1.6rem 1.15rem;
+}
+
+.empty-state-clinical .esc-icon {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 0.85rem;
+  border-radius: 14px;
+  background: var(--accent-soft);
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+}
+
+.empty-state-clinical h4 {
+  margin: 0 0 0.35rem;
+  font-size: 1.02rem;
+  color: var(--text-primary);
+}
+
+.empty-state-clinical p {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+}
+
+/* Doctor Portal Responsive Breakpoints */
+@media (max-width: 1120px) {
+  .doctor-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .doctor-command-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .doctor-hero-banner {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 1.35rem 1.25rem;
+  }
+
+  .doctor-hero-main {
+    align-items: flex-start;
+  }
+
+  .doctor-hero-actions {
+    width: 100%;
+  }
+
+  .doctor-hero-actions .btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .weekly-day-row {
+    grid-template-columns: 1fr;
+    gap: 0.35rem;
+  }
+}
+
+@media (max-width: 540px) {
+  .doctor-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ct-item {
+    grid-template-columns: 64px 16px minmax(0, 1fr);
+    gap: 0.55rem;
+  }
+}
+
+
 
 
