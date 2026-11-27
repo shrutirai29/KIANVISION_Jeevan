@@ -380,6 +380,7 @@ function renderPortalViews() {
   const authenticatedApp = document.getElementById("authenticatedApp");
 
   if (!currentUser) {
+    document.body.classList.remove("role-doctor");
     if (authLayout) authLayout.style.display = "flex";
     if (authenticatedApp) authenticatedApp.style.display = "none";
     return;
@@ -389,6 +390,7 @@ function renderPortalViews() {
   if (authenticatedApp) authenticatedApp.style.display = "flex";
 
   const pRole = (currentRole || "").toLowerCase();
+  document.body.classList.toggle("role-doctor", pRole === "doctor");
   const portalPatient = document.getElementById("portalPatient");
   const portalDoctor = document.getElementById("portalDoctor");
   const portalAdmin = document.getElementById("portalAdmin");
@@ -1593,11 +1595,12 @@ async function loadDoctorDashboard() {
 
     const allCompleted = appts.filter(a => a.status === "Completed");
 
-    // Welcome Greeting & Doctor Hero Identity
-    document.getElementById("doctorGreeting").textContent = `${greeting}, ${docName}`;
+    // Physician Identity Header (Editorial, NOT generic Good morning)
+    const pad2 = n => String(n).padStart(2, "0");
+    document.getElementById("doctorGreeting").textContent = docName;
     const subTitleEl = document.getElementById("doctorSpecialtySubtitle");
     if (subTitleEl) {
-      subTitleEl.textContent = `Your clinical workspace is ready. You have ${todayAll.length} ${pluralize(todayAll.length, "appointment", "appointments")} scheduled today (${waitingToday.length} waiting in queue).`;
+      subTitleEl.textContent = `${todayAll.length} ${pluralize(todayAll.length, "consultation", "consultations")} today · ${completedToday.length} completed · ${remainingToday} remaining`;
     }
 
     const avatarEl = document.getElementById("doctorHeroAvatar");
@@ -1608,39 +1611,39 @@ async function loadDoctorDashboard() {
     }
     const specEl = document.getElementById("doctorHeroSpecialty");
     if (specEl) {
-      specEl.innerHTML = `<i class="fa-solid fa-stethoscope"></i> ${escapeHtml(currentUser.specialization || "Clinical Practice")}`;
+      specEl.textContent = `${currentUser.specialization || "Clinical Practice"} · Clinical Workspace`;
     }
     const dateEl = document.getElementById("doctorHeroDate");
     if (dateEl) {
-      dateEl.innerHTML = `<i class="fa-regular fa-calendar"></i> ${formatFullDate(today)}`;
+      dateEl.textContent = formatFullDate(today);
     }
     const availEl = document.getElementById("doctorHeroAvailability");
     if (availEl) {
       const isAvail = currentUser.is_active !== 0;
       availEl.className = `doctor-availability-pill ${isAvail ? "" : "is-offline"}`;
-      availEl.innerHTML = `<span class="status-dot-sm"></span> ${isAvail ? "Available for consultations" : "Currently unavailable"}`;
+      availEl.innerHTML = `<span class="status-dot-sm"></span> ${isAvail ? "AVAILABLE" : "UNAVAILABLE"}`;
     }
 
-    // Workload Summary (4 Metrics)
+    // Workload Summary (1 Primary + 3 Supporting Metrics)
     const tEl = document.getElementById("dMetricToday");
     const tLbl = document.getElementById("dMetricTodayLabel");
-    if (tEl) tEl.textContent = todayAll.length;
-    if (tLbl) tLbl.textContent = pluralize(todayAll.length, "Today's Appointment", "Today's Appointments");
+    if (tEl) tEl.textContent = pad2(todayAll.length);
+    if (tLbl) tLbl.textContent = pluralize(todayAll.length, "consultation", "consultations");
 
     const wEl = document.getElementById("dMetricWaiting");
     const wLbl = document.getElementById("dMetricWaitingLabel");
-    if (wEl) wEl.textContent = waitingToday.length;
-    if (wLbl) wLbl.textContent = pluralize(waitingToday.length, "Patient Waiting", "Waiting in Queue");
+    if (wEl) wEl.textContent = pad2(waitingToday.length);
+    if (wLbl) wLbl.textContent = "Waiting";
 
     const cEl = document.getElementById("dMetricCompleted");
     const cLbl = document.getElementById("dMetricCompletedLabel");
-    if (cEl) cEl.textContent = completedToday.length;
-    if (cLbl) cLbl.textContent = "Completed Consultations";
+    if (cEl) cEl.textContent = pad2(completedToday.length);
+    if (cLbl) cLbl.textContent = "Completed";
 
     const rEl = document.getElementById("dMetricRemaining");
     const rLbl = document.getElementById("dMetricRemainingLabel");
-    if (rEl) rEl.textContent = remainingToday;
-    if (rLbl) rLbl.textContent = pluralize(remainingToday, "Remaining Visit", "Remaining Today");
+    if (rEl) rEl.textContent = pad2(remainingToday);
+    if (rLbl) rLbl.textContent = "Remaining";
 
     const badgeEl = document.getElementById("dQueueCountBadge");
     if (badgeEl) badgeEl.textContent = `${waitingToday.length} Waiting`;
@@ -1732,6 +1735,7 @@ function renderDoctorDashboardQueue(todayAppts) {
 
   container.innerHTML = todayAppts.map((a, idx) => {
     const isWaiting = (a.status === "Scheduled" || a.status === "Rescheduled");
+    const initials = (a.patient_name || "P").trim().split(/\s+/).slice(0, 2).map(w => w.charAt(0).toUpperCase()).join("") || "P";
     return `
       <div class="doctor-queue-item ${isWaiting && idx === 0 ? 'next-up' : ''}">
         <div class="dqi-main">
@@ -1739,6 +1743,7 @@ function renderDoctorDashboardQueue(todayAppts) {
             <div class="dqi-slot">${escapeHtml(a.time_slot)}</div>
             <div class="dqi-date">Today</div>
           </div>
+          <div class="dqi-initials-avatar shade-${idx % 4}">${escapeHtml(initials)}</div>
           <div class="dqi-info">
             <div class="dqi-patient-row">
               <span class="dqi-patient-name">${escapeHtml(a.patient_name)}</span>
@@ -1746,19 +1751,19 @@ function renderDoctorDashboardQueue(todayAppts) {
               <span class="status-badge ${a.status.toLowerCase()}">${a.status}</span>
             </div>
             <div class="dqi-symptoms">
-              <i class="fa-solid fa-notes-medical"></i> <span><strong>Reason:</strong> ${escapeHtml(a.notes || "General consultation")}</span>
+              <span>${escapeHtml(a.notes || "General consultation")}</span>
             </div>
           </div>
         </div>
         <div class="dqi-actions">
           ${isWaiting ? `
             <button type="button" class="btn btn-primary btn-sm" onclick="openConsultationModal(${a.id})">
-              <i class="fa-solid fa-stethoscope"></i> Open Consultation
+              Open &rarr;
             </button>
           ` : ''}
           ${a.status === 'Completed' ? `
             <button type="button" class="btn-secondary-sm" onclick="openClinicalSummaryModal(${a.id})">
-              <i class="fa-solid fa-file-medical"></i> View Summary
+              Record &rarr;
             </button>
           ` : ''}
         </div>

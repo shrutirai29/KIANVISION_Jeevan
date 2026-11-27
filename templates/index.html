@@ -4,10 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>KIANVISION HEALTH | Care, Connected. Healthcare, Simplified.</title>
-  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+  <!-- Google Fonts: Inter, Plus Jakarta Sans, DM Sans & DM Serif Display -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=DM+Serif+Display:ital@0;1&family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
   <!-- FontAwesome 6 Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link rel="stylesheet" href="/static/css/style.css">
@@ -378,35 +378,37 @@
         </a>
       </nav>
 
-      <!-- Doctor Nav Menu (Grouped into MAIN, CLINICAL, SCHEDULE, ACCOUNT) -->
+      <!-- Doctor Nav Menu (Editorial Clinical Command Center) -->
       <nav class="sidebar-menu" id="navMenuDoctor" style="display:none;">
-        <div class="menu-label">MAIN</div>
+        <div class="menu-label">TODAY</div>
         <a href="#doctor-dashboard" class="nav-item active" onclick="showDoctorTab('dashboard')">
-          <i class="fa-solid fa-chart-pie"></i> <span>Dashboard</span>
+          <i class="fa-solid fa-sparkles fa-wand-magic-sparkles"></i> <span>Dashboard</span>
         </a>
         <a href="#doctor-queue" class="nav-item" onclick="showDoctorTab('queue')">
-          <i class="fa-solid fa-list-check"></i> <span>Today's Queue</span>
-        </a>
-        <a href="#doctor-appointments" class="nav-item" onclick="showDoctorTab('appointments')">
-          <i class="fa-solid fa-calendar-days"></i> <span>All Consultations</span>
+          <i class="fa-solid fa-list-check"></i> <span>Clinical Queue</span>
         </a>
 
-        <div class="menu-label">CLINICAL</div>
-        <a href="#doctor-completed" class="nav-item" onclick="showDoctorTab('completed')">
-          <i class="fa-solid fa-clipboard-check"></i> <span>Completed Records</span>
-        </a>
+        <div class="menu-label">PATIENTS</div>
         <a href="#doctor-patients" class="nav-item" onclick="showDoctorTab('patients')">
-          <i class="fa-solid fa-hospital-user"></i> <span>Patient Directory</span>
+          <i class="fa-regular fa-heart"></i> <span>Patients</span>
         </a>
 
-        <div class="menu-label">SCHEDULE</div>
+        <div class="menu-label">CARE</div>
+        <a href="#doctor-appointments" class="nav-item" onclick="showDoctorTab('appointments')">
+          <i class="fa-regular fa-clock"></i> <span>Appointments</span>
+        </a>
         <a href="#doctor-schedule" class="nav-item" onclick="showDoctorTab('schedule')">
-          <i class="fa-solid fa-clock"></i> <span>Working Hours & Availability</span>
+          <i class="fa-regular fa-calendar"></i> <span>Working Hours</span>
         </a>
 
-        <div class="menu-label">ACCOUNT</div>
+        <div class="menu-label">RECORDS</div>
+        <a href="#doctor-completed" class="nav-item" onclick="showDoctorTab('completed')">
+          <i class="fa-regular fa-gem"></i> <span>Clinical Records</span>
+        </a>
+
+        <div class="menu-label">PHYSICIAN</div>
         <a href="#doctor-profile" class="nav-item" onclick="showDoctorTab('profile')">
-          <i class="fa-solid fa-id-card-clip"></i> <span>My Profile & Credentials</span>
+          <i class="fa-regular fa-id-badge"></i> <span>Profile &amp; Credentials</span>
         </a>
       </nav>
 
@@ -735,115 +737,117 @@
         <!-- Logged In Doctor View -->
         <div id="doctorActiveView">
           
-          <!-- Doctor Tab 1: Dashboard -->
+          <!-- Doctor Tab 1: Dashboard (Editorial Clinical Command Center) -->
           <div id="tabDoctorDashboard" class="sub-tab-content active">
-            <!-- Doctor Clinical Identity Hero -->
+            <!-- Physician Identity Header -->
             <div class="doctor-hero-banner">
-              <svg class="doctor-hero-art" viewBox="0 0 360 180" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                <path d="M20 120 Q 75 95, 115 118 T 205 110 T 305 72" stroke="#174A3A" stroke-width="1.5" stroke-opacity="0.16" fill="none"/>
-                <path d="M165 104 L182 104 L190 82 L200 124 L210 92 L218 104 L245 104" stroke="#2F6B55" stroke-width="1.8" stroke-opacity="0.22" stroke-linecap="round" stroke-linejoin="round"/>
-                <circle cx="305" cy="72" r="34" stroke="#78A68F" stroke-width="1.2" stroke-opacity="0.25" stroke-dasharray="4 4"/>
-                <circle cx="305" cy="72" r="56" stroke="#174A3A" stroke-width="1" stroke-opacity="0.1"/>
+              <svg class="doctor-hero-art" viewBox="0 0 420 180" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <circle cx="340" cy="65" r="78" fill="#4A304F" fill-opacity="0.045"/>
+                <circle cx="375" cy="115" r="46" fill="#E8B7A8" fill-opacity="0.16"/>
+                <path d="M18 118 Q 88 92, 138 114 T 236 108 T 335 76" stroke="#9B83A8" stroke-width="1.3" stroke-opacity="0.26" fill="none"/>
+                <path d="M196 104 L214 104 L222 80 L232 126 L242 90 L250 104 L282 104" stroke="#4A304F" stroke-width="1.7" stroke-opacity="0.22" stroke-linecap="round" stroke-linejoin="round"/>
               </svg>
               <div class="doctor-hero-main">
-                <div class="doctor-hero-avatar" id="doctorHeroAvatar">DR</div>
+                <div class="doctor-hero-avatar" id="doctorHeroAvatar">SJ</div>
                 <div class="doctor-hero-copy">
                   <div class="doctor-hero-meta-row">
-                    <span class="doctor-availability-pill" id="doctorHeroAvailability"><span class="status-dot-sm"></span> Available for consultations</span>
-                    <span class="doctor-hero-chip" id="doctorHeroSpecialty"><i class="fa-solid fa-stethoscope"></i> Clinical Practice</span>
-                    <span class="doctor-hero-chip" id="doctorHeroDate"><i class="fa-regular fa-calendar"></i> Today</span>
+                    <span class="doctor-hero-chip" id="doctorHeroSpecialty">Cardiology &middot; Clinical Workspace</span>
+                    <span class="doctor-hero-chip" id="doctorHeroDate">Today</span>
                   </div>
-                  <h2 id="doctorGreeting">Good morning, Doctor</h2>
-                  <p id="doctorSpecialtySubtitle">Your clinical workspace is ready. Review your queue and continue patient care.</p>
+                  <h2 id="doctorGreeting">Dr. Sarah Jenkins</h2>
+                  <p id="doctorSpecialtySubtitle">Clinical command center ready for today's consultations.</p>
                 </div>
               </div>
               <div class="doctor-hero-actions">
+                <span class="doctor-availability-pill" id="doctorHeroAvailability"><span class="status-dot-sm"></span> AVAILABLE</span>
                 <button type="button" class="btn btn-primary" onclick="showDoctorTab('queue')">
-                  <i class="fa-solid fa-list-check"></i> View Today's Queue
+                  <i class="fa-solid fa-list-check"></i> Open Clinical Queue
                 </button>
               </div>
             </div>
 
-            <!-- Doctor Clinical Workload Summary (4 KPI Cards) -->
-            <div class="doctor-kpi-grid">
-              <div class="doctor-kpi-card kpi-emerald" onclick="showDoctorTab('queue')">
-                <div class="dkpi-top">
-                  <div class="metric-icon emerald"><i class="fa-regular fa-calendar-check"></i></div>
-                  <span class="dkpi-arrow" aria-hidden="true"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+            <!-- Asymmetrical Editorial Top Grid: TODAY'S CARE (1 Primary + 3 Supporting) + NEXT APPOINTMENT (Peach) -->
+            <div class="doctor-editorial-top-grid mb-4">
+              <!-- Left: Primary Care Metric + Supporting Counts -->
+              <div class="doctor-care-summary-card" onclick="showDoctorTab('queue')">
+                <div class="dcs-header">
+                  <span class="dcs-eyebrow">TODAY'S CARE</span>
+                  <span class="dcs-date-badge">Live Clinical Load</span>
                 </div>
-                <div class="dkpi-value" id="dMetricToday">0</div>
-                <div class="dkpi-label" id="dMetricTodayLabel">Today's Appointments</div>
-                <div class="dkpi-sub">Scheduled clinical sessions</div>
+                <div class="dcs-primary-row">
+                  <div class="dcs-primary-num" id="dMetricToday">00</div>
+                  <div class="dcs-primary-meta">
+                    <strong id="dMetricTodayLabel">consultations</strong>
+                    <span>scheduled on your clinical roster today</span>
+                  </div>
+                </div>
+                <div class="dcs-supporting-strip">
+                  <div class="dcs-support-item">
+                    <span class="dcs-support-val" id="dMetricCompleted">00</span>
+                    <span class="dcs-support-lbl" id="dMetricCompletedLabel">Completed</span>
+                  </div>
+                  <div class="dcs-support-item">
+                    <span class="dcs-support-val" id="dMetricRemaining">00</span>
+                    <span class="dcs-support-lbl" id="dMetricRemainingLabel">Remaining</span>
+                  </div>
+                  <div class="dcs-support-item">
+                    <span class="dcs-support-val" id="dMetricWaiting">00</span>
+                    <span class="dcs-support-lbl" id="dMetricWaitingLabel">Waiting</span>
+                  </div>
+                </div>
               </div>
-              <div class="doctor-kpi-card kpi-amber" onclick="showDoctorTab('queue')">
-                <div class="dkpi-top">
-                  <div class="metric-icon amber"><i class="fa-solid fa-user-clock"></i></div>
-                  <span class="dkpi-arrow" aria-hidden="true"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+
+              <!-- Right: Pale Peach Featured Next Appointment Card -->
+              <div class="next-consultation-card doctor-next-featured" id="doctorNextPatientCard">
+                <div class="next-consultation-header">
+                  <div class="next-consultation-tag">
+                    <i class="fa-regular fa-clock"></i> NEXT APPOINTMENT
+                  </div>
+                  <span class="status-badge waiting" id="nextPatientBadge" style="display:none;"><span class="status-dot-sm"></span> Scheduled</span>
                 </div>
-                <div class="dkpi-value" id="dMetricWaiting">0</div>
-                <div class="dkpi-label" id="dMetricWaitingLabel">Waiting in Queue</div>
-                <div class="dkpi-sub">Patients ready for consultation</div>
-              </div>
-              <div class="doctor-kpi-card kpi-green" onclick="showDoctorTab('completed')">
-                <div class="dkpi-top">
-                  <div class="metric-icon green"><i class="fa-solid fa-circle-check"></i></div>
-                  <span class="dkpi-arrow" aria-hidden="true"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
+                <div class="next-consultation-body" id="nextPatientBody">
+                  <!-- Rendered dynamically -->
                 </div>
-                <div class="dkpi-value" id="dMetricCompleted">0</div>
-                <div class="dkpi-label" id="dMetricCompletedLabel">Completed Consultations</div>
-                <div class="dkpi-sub">Finalized clinical records</div>
-              </div>
-              <div class="doctor-kpi-card kpi-sage" onclick="showDoctorTab('appointments')">
-                <div class="dkpi-top">
-                  <div class="metric-icon sage"><i class="fa-regular fa-clock"></i></div>
-                  <span class="dkpi-arrow" aria-hidden="true"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>
-                </div>
-                <div class="dkpi-value" id="dMetricRemaining">0</div>
-                <div class="dkpi-label" id="dMetricRemainingLabel">Remaining Today</div>
-                <div class="dkpi-sub">Pending clinical attention</div>
               </div>
             </div>
 
-            <!-- Next Patient Highlight Hero Card -->
-            <div class="next-consultation-card doctor-next-featured mb-4" id="doctorNextPatientCard">
-              <div class="next-consultation-header">
-                <div class="next-consultation-tag">
-                  <i class="fa-solid fa-bell"></i> NEXT APPOINTMENT IN QUEUE
+            <!-- Central Full-Width Clinical Queue (Editorial Appointment Rows) -->
+            <div class="panel-card doctor-queue-panel mb-4" id="doctorDashboardQueueCard">
+              <div class="panel-header flex-between">
+                <div>
+                  <h3>CLINICAL QUEUE</h3>
+                  <p class="panel-subtitle">Patients scheduled for consultation today</p>
                 </div>
-                <span class="status-badge waiting" id="nextPatientBadge" style="display:none;"><span class="status-dot-sm"></span> Next Up</span>
+                <div class="panel-header-actions">
+                  <span class="badge-pill" id="dQueueCountBadge">0 Waiting</span>
+                  <button type="button" class="btn-text-sm" onclick="showDoctorTab('queue')">Full Queue &rarr;</button>
+                </div>
               </div>
-              <div class="next-consultation-body" id="nextPatientBody">
-                <!-- Rendered dynamically -->
+              <div class="panel-body" id="doctorDashboardQueueList">
+                <div class="empty-state">Your clinical queue is clear.</div>
               </div>
             </div>
 
-            <!-- Two-Column Clinical Command: Queue + Vertical Schedule Timeline -->
+            <!-- Bottom Asymmetrical Split: PATIENT ACTIVITY & TODAY'S TIMELINE -->
             <div class="doctor-command-grid mb-4">
-              <!-- Left: Today's Clinical Queue -->
-              <div class="panel-card" id="doctorDashboardQueueCard">
+              <!-- Left: Recent Patient Activity -->
+              <div class="panel-card">
                 <div class="panel-header flex-between">
-                  <div>
-                    <h3><i class="fa-solid fa-stethoscope"></i> Today's Clinical Queue</h3>
-                    <p class="panel-subtitle">Patients waiting for consultation</p>
-                  </div>
-                  <div class="panel-header-actions">
-                    <span class="badge-pill" id="dQueueCountBadge">0 Waiting</span>
-                    <button type="button" class="btn-text-sm" onclick="showDoctorTab('queue')">Full Queue</button>
-                  </div>
+                  <h3>PATIENT ACTIVITY</h3>
+                  <button type="button" class="btn-text-sm" onclick="showDoctorTab('completed')">Records &rarr;</button>
                 </div>
-                <div class="panel-body" id="doctorDashboardQueueList">
-                  <div class="empty-state">No appointments today. Your clinical queue is clear.</div>
+                <div class="panel-body" id="doctorDashboardRecentCompleted">
+                  <!-- Rendered dynamically -->
                 </div>
               </div>
 
-              <!-- Right: Today's Schedule Vertical Timeline -->
+              <!-- Right: Today's Timeline (Vertical Plum Line) -->
               <div class="panel-card" id="doctorDashboardScheduleTimelineCard">
                 <div class="panel-header flex-between">
                   <div>
-                    <h3><i class="fa-regular fa-calendar"></i> Today's Schedule</h3>
-                    <p class="panel-subtitle">Chronological consultation timeline</p>
+                    <h3>TODAY'S TIMELINE</h3>
                   </div>
-                  <button type="button" class="btn-text-sm" onclick="showDoctorTab('schedule')">Hours</button>
+                  <button type="button" class="btn-text-sm" onclick="showDoctorTab('schedule')">Working Hours &rarr;</button>
                 </div>
                 <div class="panel-body" id="doctorDashboardTimeline">
                   <!-- Rendered dynamically -->
@@ -851,28 +855,14 @@
               </div>
             </div>
 
-            <!-- Split Section: Recent Patient Activity & Availability -->
-            <div class="dashboard-split-grid">
-              <!-- Left: Recent Completed Consultations -->
-              <div class="panel-card">
-                <div class="panel-header flex-between">
-                  <h3><i class="fa-solid fa-clipboard-check"></i> Recent Patient Activity</h3>
-                  <button type="button" class="btn-text-sm" onclick="showDoctorTab('completed')">View All</button>
-                </div>
-                <div class="panel-body" id="doctorDashboardRecentCompleted">
-                  <!-- Rendered dynamically -->
-                </div>
+            <!-- Compact Clinical Availability Strip -->
+            <div class="panel-card">
+              <div class="panel-header flex-between">
+                <h3>CLINICAL AVAILABILITY &amp; HOURS</h3>
+                <button type="button" class="btn-text-sm" onclick="showDoctorTab('schedule')">Manage &rarr;</button>
               </div>
-
-              <!-- Right: Schedule & Clinical Availability -->
-              <div class="panel-card">
-                <div class="panel-header flex-between">
-                  <h3><i class="fa-regular fa-clock"></i> Clinical Availability & Hours</h3>
-                  <button type="button" class="btn-text-sm" onclick="showDoctorTab('schedule')">Manage</button>
-                </div>
-                <div class="panel-body" id="doctorDashboardScheduleOverview">
-                  <!-- Rendered dynamically -->
-                </div>
+              <div class="panel-body" id="doctorDashboardScheduleOverview">
+                <!-- Rendered dynamically -->
               </div>
             </div>
           </div>
@@ -1377,48 +1367,57 @@
     </div>
   </div>
 
-  <!-- Modal 3: Doctor Consultation / Clinical Notes Completion -->
+  <!-- Modal 3: Doctor Consultation / Digital Clinical Chart -->
   <div class="modal-backdrop" id="consultationModal">
-    <div class="modal-dialog modal-lg">
+    <div class="modal-dialog modal-xl clinical-chart-dialog">
       <div class="modal-header">
-        <h3><i class="fa-solid fa-stethoscope"></i> Clinical Consultation Workspace</h3>
+        <h3><i class="fa-solid fa-file-medical"></i> Digital Clinical Chart</h3>
         <button type="button" class="modal-close-btn" onclick="closeModal('consultationModal')">&times;</button>
       </div>
       <form onsubmit="handleCompleteConsultation(event)" id="consultationForm">
         <input type="hidden" id="consultApptId" value="">
         <div class="modal-body">
-          <div class="consultation-patient-summary" id="consultPatientSummary">
-            <!-- Rendered dynamically with Patient Info & Symptoms -->
-          </div>
-
-          <div class="consultation-section-divider"></div>
           <div id="consultationStatusBanner"></div>
-          <div class="clinical-note-editor">
-            <h4 class="clinical-section-title"><i class="fa-solid fa-notes-medical"></i> CLINICAL ASSESSMENT &amp; DOCUMENTATION</h4>
 
-            <div class="form-group clinical-field-card">
-              <label for="consultDiagnosis"><i class="fa-solid fa-stethoscope"></i> Diagnosis * <span class="required-hint">(Required to complete visit)</span></label>
-              <input type="text" id="consultDiagnosis" class="form-control" placeholder="e.g. Exercise-induced musculoskeletal strain, non-cardiac" required>
+          <div class="clinical-chart-grid">
+            <!-- Left Column: Patient Context -->
+            <div class="clinical-chart-context">
+              <div class="ccc-eyebrow">PATIENT CONTEXT</div>
+              <div class="consultation-patient-summary" id="consultPatientSummary">
+                <!-- Rendered dynamically with Patient Info & Symptoms -->
+              </div>
             </div>
 
-            <div class="form-group clinical-field-card">
-              <label for="consultPrescription"><i class="fa-solid fa-prescription-bottle-medical"></i> Prescription &amp; Dosage Details</label>
-              <textarea id="consultPrescription" class="form-control" rows="3" placeholder="e.g. Ibuprofen 400mg with meals TDS for 3 days; Topical menthol gel..."></textarea>
-            </div>
+            <!-- Right Column: Clinical Notes -->
+            <div class="clinical-chart-notes">
+              <div class="clinical-note-editor">
+                <h4 class="clinical-section-title"><i class="fa-solid fa-notes-medical"></i> CLINICAL NOTES</h4>
 
-            <div class="form-group clinical-field-card">
-              <label for="consultRecommendations"><i class="fa-solid fa-heart-pulse"></i> Recommendations &amp; Patient Advice</label>
-              <textarea id="consultRecommendations" class="form-control" rows="2" placeholder="e.g. Rest from heavy upper-body workouts for 5 days; Gentle stretching..."></textarea>
-            </div>
-          </div>
+                <div class="form-group clinical-field-card">
+                  <label for="consultDiagnosis"><i class="fa-solid fa-stethoscope"></i> Diagnosis * <span class="required-hint">(Required to complete visit)</span></label>
+                  <input type="text" id="consultDiagnosis" class="form-control" placeholder="e.g. Exercise-induced musculoskeletal strain, non-cardiac" required>
+                </div>
 
-          <div class="alert-info-box">
-            <i class="fa-solid fa-shield-halved"></i>
-            <span>Once completed, this consultation becomes part of the patient's clinical record and cannot be modified.</span>
+                <div class="form-group clinical-field-card">
+                  <label for="consultPrescription"><i class="fa-solid fa-prescription-bottle-medical"></i> Prescription &amp; Dosage Details</label>
+                  <textarea id="consultPrescription" class="form-control" rows="3" placeholder="e.g. Ibuprofen 400mg with meals TDS for 3 days; Topical menthol gel..."></textarea>
+                </div>
+
+                <div class="form-group clinical-field-card">
+                  <label for="consultRecommendations"><i class="fa-solid fa-heart-pulse"></i> Recommendations &amp; Patient Advice</label>
+                  <textarea id="consultRecommendations" class="form-control" rows="2" placeholder="e.g. Rest from heavy upper-body workouts for 5 days; Gentle stretching..."></textarea>
+                </div>
+              </div>
+
+              <div class="alert-info-box">
+                <i class="fa-solid fa-shield-halved"></i>
+                <span>Once completed, this consultation becomes part of the patient's permanent clinical record and cannot be modified.</span>
+              </div>
+            </div>
           </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-outline" onclick="closeModal('consultationModal')">Close</button>
+          <button type="button" class="btn btn-outline" onclick="closeModal('consultationModal')">Back to Queue</button>
           <button type="button" class="btn btn-outline" id="btnConsultPrint" style="display:none;" onclick="printClinicalDocument()">
             <i class="fa-solid fa-print"></i> Print Clinical Record
           </button>

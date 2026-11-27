@@ -4065,6 +4065,608 @@ h1, h2, h3, h4,
   }
 }
 
+/* ==========================================================================
+   DISTINCTIVE DOCTOR PORTAL — EDITORIAL CLINICAL COMMAND CENTER
+   Palette: Deep Plum (#4A304F), Lavender (#9B83A8), Peach (#E8B7A8),
+            Warm Lavender-Gray (#F6F1F6), Sage (#78977F), Warm Gold (#C99B4A),
+            Muted Rose (#B96D72). ZERO BLUE / ZERO EMERALD.
+   ========================================================================== */
+
+body.role-doctor {
+  --primary: #4A304F;
+  --primary-dark: #352238;
+  --primary-light: #6A4A70;
+
+  --accent: #9B83A8;
+  --accent-soft: #E9E1EC;
+  --accent-hover: #8C7898;
+
+  --peach: #E8B7A8;
+  --peach-soft: #F7E8E2;
+
+  --background: #F6F1F6;
+  --surface: #FFFFFF;
+
+  --text-primary: #29232A;
+  --text-secondary: #756C75;
+
+  --border: #E4DDE5;
+  --border-light: #EFEAEF;
+
+  --success: #78977F;
+  --success-soft: #E4EEE6;
+  --warning: #C99B4A;
+  --warning-soft: #F5EBD4;
+  --danger: #B96D72;
+  --danger-soft: #F4E1E3;
+  --info: #8C7898;
+
+  --status-scheduled: #4A304F;
+  --status-scheduled-bg: #E9E1EC;
+  --status-rescheduled: #8A4F3E;
+  --status-rescheduled-bg: #F7E8E2;
+  --status-completed: #46664D;
+  --status-completed-bg: #E4EEE6;
+  --status-cancelled: #8F454A;
+  --status-cancelled-bg: #F4E1E3;
+  --status-pending: #8C6723;
+  --status-pending-bg: #F5EBD4;
+
+  --font-sans: 'DM Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-heading: 'DM Serif Display', Georgia, serif;
+
+  --shadow-sm: 0 2px 6px rgba(53, 34, 56, 0.04);
+  --shadow-md: 0 6px 18px rgba(53, 34, 56, 0.06);
+  --shadow-lg: 0 14px 36px rgba(53, 34, 56, 0.09);
+  --shadow-card: 0 8px 28px rgba(53, 34, 56, 0.055);
+
+  background-color: #F6F1F6;
+  color: #29232A;
+  font-family: 'DM Sans', 'Inter', sans-serif;
+}
+
+/* Warm Lavender-Gray Atmospheric Backdrop (Plum Circles + Peach Organic Shapes) */
+body.role-doctor .app-backdrop-layer {
+  background: #F6F1F6;
+}
+
+body.role-doctor .backdrop-orb-top {
+  background: radial-gradient(circle, rgba(74, 48, 79, 0.08) 0%, rgba(155, 131, 168, 0.04) 52%, transparent 72%);
+}
+
+body.role-doctor .backdrop-orb-bottom {
+  background: radial-gradient(circle, rgba(232, 183, 168, 0.2) 0%, rgba(233, 225, 236, 0.08) 55%, transparent 75%);
+}
+
+body.role-doctor .backdrop-curves {
+  color: #4A304F;
+}
+
+/* Dark Plum Vertical Navigation Rail */
+@media (min-width: 961px) {
+  body.role-doctor .app-sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    align-self: flex-start;
+  }
+}
+
+body.role-doctor .app-sidebar {
+  background: linear-gradient(180deg, #352238 0%, #4A304F 100%);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  color: #F6F1F6;
+}
+
+body.role-doctor .sidebar-brand {
+  border-bottom: 1px solid rgba(233, 225, 236, 0.14);
+}
+
+body.role-doctor .sidebar-brand .brand-logo-icon,
+body.role-doctor .brand-mark {
+  background: rgba(232, 183, 168, 0.16);
+  color: #E8B7A8;
+  border: 1px solid rgba(232, 183, 168, 0.3);
+}
+
+body.role-doctor .sidebar-brand .brand-title,
+body.role-doctor .sidebar-brand h1,
+body.role-doctor .sidebar-brand span {
+  color: #FFFFFF;
+}
+
+body.role-doctor .sidebar-menu .menu-label {
+  color: #C7B8CE;
+  font-size: 0.68rem;
+  letter-spacing: 0.11em;
+}
+
+body.role-doctor .sidebar-menu .nav-item {
+  color: rgba(246, 241, 246, 0.84);
+}
+
+body.role-doctor .sidebar-menu .nav-item i {
+  color: #D8C9DF;
+}
+
+body.role-doctor .sidebar-menu .nav-item:hover:not(.active) {
+  background: rgba(255, 255, 255, 0.08);
+  color: #FFFFFF;
+}
+
+body.role-doctor .sidebar-menu .nav-item.active {
+  background: rgba(232, 183, 168, 0.16);
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+body.role-doctor .sidebar-menu .nav-item.active i {
+  color: #E8B7A8;
+}
+
+body.role-doctor .sidebar-menu .nav-item.active::before {
+  background: #E8B7A8;
+}
+
+body.role-doctor .sidebar-footer {
+  border-top: 1px solid rgba(233, 225, 236, 0.14);
+  background: rgba(28, 17, 30, 0.25);
+}
+
+body.role-doctor .sidebar-footer-status {
+  color: #E8B7A8;
+}
+
+body.role-doctor .sidebar-footer-brand,
+body.role-doctor .sidebar-footer-brand strong {
+  color: #E9E1EC;
+}
+
+/* Top Header in Doctor Portal */
+body.role-doctor .app-header {
+  background: rgba(255, 255, 255, 0.88);
+  border-bottom: 1px solid #E4DDE5;
+}
+
+body.role-doctor .notif-badge {
+  background: #4A304F;
+  color: #FFFFFF;
+}
+
+/* Physician Identity Header */
+body.role-doctor .doctor-hero-banner {
+  background: linear-gradient(135deg, #FFFFFF 0%, #FAF6FA 62%, #EFE7F1 100%);
+  border: 1px solid #E4DDE5;
+  border-radius: 22px;
+  padding: 1.85rem 2.2rem;
+  box-shadow: 0 8px 28px rgba(53, 34, 56, 0.05);
+}
+
+body.role-doctor .doctor-hero-avatar {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: #E9E1EC;
+  color: #4A304F;
+  border: 2px solid #4A304F;
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-size: 1.5rem;
+  font-weight: 400;
+  box-shadow: 0 6px 18px rgba(74, 48, 79, 0.14);
+}
+
+body.role-doctor .doctor-hero-copy h2 {
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(1.85rem, 2.7vw, 2.45rem);
+  color: #29232A;
+  letter-spacing: -0.01em;
+}
+
+body.role-doctor .doctor-hero-chip {
+  background: #FFFFFF;
+  border: 1px solid #E4DDE5;
+  color: #756C75;
+}
+
+body.role-doctor .doctor-hero-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.65rem;
+}
+
+body.role-doctor .doctor-availability-pill {
+  background: #F7E8E2;
+  color: #4A304F;
+  border: 1px solid #E8B7A8;
+  font-size: 0.72rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+body.role-doctor .doctor-availability-pill .status-dot-sm {
+  background: #78977F;
+}
+
+/* Asymmetrical Editorial Top Grid: TODAY'S CARE + NEXT APPOINTMENT */
+.doctor-editorial-top-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: stretch;
+}
+
+.doctor-care-summary-card {
+  background: #FFFFFF;
+  border: 1px solid #E4DDE5;
+  border-radius: 22px;
+  padding: 1.75rem 2rem;
+  box-shadow: 0 8px 26px rgba(53, 34, 56, 0.045);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.doctor-care-summary-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 30px rgba(53, 34, 56, 0.08);
+  border-color: #9B83A8;
+}
+
+.dcs-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.dcs-eyebrow {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  color: #4A304F;
+}
+
+.dcs-date-badge {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #756C75;
+  background: #F6F1F6;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+}
+
+.dcs-primary-row {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  margin-bottom: 1.35rem;
+}
+
+.dcs-primary-num {
+  font-family: 'DM Serif Display', Georgia, serif;
+  font-size: 3.35rem;
+  line-height: 0.95;
+  color: #4A304F;
+  font-variant-numeric: tabular-nums;
+}
+
+.dcs-primary-meta {
+  display: flex;
+  flex-direction: column;
+}
+
+.dcs-primary-meta strong {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #29232A;
+}
+
+.dcs-primary-meta span {
+  font-size: 0.82rem;
+  color: #756C75;
+}
+
+.dcs-supporting-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.85rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid #E4DDE5;
+}
+
+.dcs-support-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.dcs-support-val {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: #29232A;
+  font-variant-numeric: tabular-nums;
+}
+
+.dcs-support-lbl {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #756C75;
+}
+
+/* Pale Peach Featured Next Appointment Card */
+body.role-doctor .doctor-next-featured {
+  background: linear-gradient(145deg, #FBF2EE 0%, #F7E8E2 100%);
+  border: 1px solid #E8B7A8;
+  border-radius: 22px;
+  box-shadow: 0 8px 26px rgba(185, 109, 114, 0.08);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+body.role-doctor .doctor-next-featured .next-consultation-header {
+  border-bottom: 1px solid rgba(232, 183, 168, 0.65);
+}
+
+body.role-doctor .doctor-next-featured .next-consultation-tag {
+  color: #4A304F;
+  letter-spacing: 0.09em;
+}
+
+body.role-doctor .doctor-next-featured .np-avatar {
+  background: #4A304F;
+  color: #FFFFFF;
+}
+
+/* Central Clinical Queue (Editorial Rows, NOT Spreadsheet) */
+body.role-doctor .doctor-queue-panel {
+  border-radius: 22px;
+  border: 1px solid #E4DDE5;
+}
+
+body.role-doctor .doctor-queue-item {
+  border: none;
+  border-bottom: 1px solid #E4DDE5;
+  border-radius: 0;
+  padding: 1.05rem 1.25rem;
+  background: transparent;
+}
+
+body.role-doctor .doctor-queue-item:nth-child(even) {
+  background: rgba(246, 241, 246, 0.45);
+}
+
+body.role-doctor .doctor-queue-item:last-child {
+  border-bottom: none;
+}
+
+body.role-doctor .doctor-queue-item.next-up {
+  background: #F7E8E2;
+  border-left: 3.5px solid #4A304F;
+  border-radius: 12px;
+}
+
+body.role-doctor .doctor-queue-item:hover {
+  background: #EFEAEF;
+}
+
+body.role-doctor .dqi-slot {
+  color: #4A304F;
+  font-weight: 700;
+}
+
+/* Initials Avatars in Controlled Shades (Lavender / Peach / Sage / Soft Plum) */
+.dqi-initials-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.82rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.dqi-initials-avatar.shade-0 { background: #E9E1EC; color: #4A304F; }
+.dqi-initials-avatar.shade-1 { background: #F7E8E2; color: #7C4435; }
+.dqi-initials-avatar.shade-2 { background: #E4EEE6; color: #3D5A44; }
+.dqi-initials-avatar.shade-3 { background: #4A304F; color: #FFFFFF; }
+
+/* Doctor Timeline (Thin Plum Line) */
+body.role-doctor .ct-time {
+  color: #4A304F;
+}
+
+body.role-doctor .ct-track::before {
+  background: #D7CADB;
+}
+
+body.role-doctor .ct-dot {
+  border-color: #9B83A8;
+}
+
+body.role-doctor .ct-item.is-active {
+  background: #F7E8E2;
+  border: 1px solid #E8B7A8;
+}
+
+body.role-doctor .ct-item.is-active .ct-dot {
+  background: #4A304F;
+  border-color: #4A304F;
+  box-shadow: 0 0 0 4px rgba(74, 48, 79, 0.14);
+}
+
+body.role-doctor .ct-item.is-completed .ct-dot {
+  background: #78977F;
+  border-color: #78977F;
+}
+
+body.role-doctor .ct-item.is-cancelled .ct-dot {
+  background: #B96D72;
+  border-color: #B96D72;
+}
+
+/* Doctor Status Badges (Strict Plum/Lavender/Peach/Sage/Rose/Gold) */
+body.role-doctor .status-badge.scheduled,
+body.role-doctor .status-badge.waiting {
+  background: #E9E1EC;
+  color: #4A304F;
+}
+
+body.role-doctor .status-badge.rescheduled {
+  background: #F7E8E2;
+  color: #7C4435;
+}
+
+body.role-doctor .status-badge.completed {
+  background: #E4EEE6;
+  color: #3D5A44;
+}
+
+body.role-doctor .status-badge.cancelled {
+  background: #F4E1E3;
+  color: #8F454A;
+}
+
+body.role-doctor .status-badge.pending {
+  background: #F5EBD4;
+  color: #8C6723;
+}
+
+/* Doctor Buttons & Forms */
+body.role-doctor .btn-primary,
+body.role-doctor .btn-primary-sm {
+  background: #4A304F;
+  border-color: #4A304F;
+  color: #FFFFFF;
+}
+
+body.role-doctor .btn-primary:hover:not(:disabled),
+body.role-doctor .btn-primary-sm:hover:not(:disabled) {
+  background: #352238;
+  border-color: #352238;
+  box-shadow: 0 6px 16px rgba(53, 34, 56, 0.24);
+}
+
+body.role-doctor .btn-outline,
+body.role-doctor .btn-secondary-sm {
+  background: #FFFFFF;
+  border: 1px solid #4A304F;
+  color: #4A304F;
+}
+
+body.role-doctor .btn-outline:hover:not(:disabled),
+body.role-doctor .btn-secondary-sm:hover:not(:disabled) {
+  background: #E9E1EC;
+  color: #352238;
+}
+
+body.role-doctor .btn-text-sm {
+  color: #4A304F;
+  font-weight: 700;
+}
+
+body.role-doctor .form-control:focus,
+body.role-doctor .form-control-sm:focus {
+  border-color: #4A304F;
+  box-shadow: 0 0 0 3px rgba(74, 48, 79, 0.14);
+}
+
+/* Two-Column Digital Clinical Chart Modal */
+body.role-doctor .modal-dialog {
+  border-top: 4px solid #4A304F;
+  border-radius: 20px;
+}
+
+.clinical-chart-dialog {
+  max-width: 960px;
+  width: min(960px, calc(100vw - 2rem));
+}
+
+.clinical-chart-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.35fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.clinical-chart-context {
+  background: #F6F1F6;
+  border: 1px solid #E4DDE5;
+  border-radius: 16px;
+  padding: 1.15rem;
+}
+
+.ccc-eyebrow {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #4A304F;
+  margin-bottom: 0.75rem;
+}
+
+body.role-doctor .consultation-summary-grid {
+  grid-template-columns: 1fr;
+  gap: 0.85rem;
+}
+
+body.role-doctor .consultation-summary-grid .cs-block[style*="span 2"] {
+  grid-column: span 1 !important;
+}
+
+body.role-doctor .clinical-field-card {
+  background: #FAF7FA;
+  border: 1px solid #E4DDE5;
+}
+
+body.role-doctor .clinical-field-card label,
+body.role-doctor .clinical-section-title {
+  color: #4A304F;
+}
+
+body.role-doctor .consultation-completed-banner {
+  background: #E4EEE6;
+  border: 1px solid #78977F;
+  color: #2D4533;
+}
+
+body.role-doctor .empty-state-clinical {
+  background: linear-gradient(180deg, rgba(233, 225, 236, 0.35) 0%, rgba(255, 255, 255, 0.7) 100%);
+  border-color: #D7CADB;
+}
+
+body.role-doctor .empty-state-clinical .esc-icon {
+  background: #E9E1EC;
+  color: #4A304F;
+}
+
+/* Doctor Portal Responsive Breakpoints */
+@media (max-width: 1024px) {
+  .doctor-editorial-top-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .clinical-chart-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  body.role-doctor .doctor-hero-actions {
+    align-items: flex-start;
+  }
+
+  .dcs-primary-num {
+    font-size: 2.75rem;
+  }
+}
+
+
 
 
 
