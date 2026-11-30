@@ -7,7 +7,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from database import get_connection, DEFAULT_DB_PATH
 import validators
 
-DEFAULT_ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "admin@kianvision.health")
+DEFAULT_ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "admin@jeevan.health")
 DEFAULT_ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", os.environ.get("HMS_ADMIN_PASSWORD", "admin123"))
 
 class HealthcareService:
@@ -244,7 +244,7 @@ class HealthcareService:
 
                 # Welcome in-app notification
                 self.create_notification(
-                    "Patient", patient_id, "Welcome to KIANVISION HEALTH",
+                    "Patient", patient_id, "Welcome to Jeevan",
                     f"Welcome, {name_val}! Your patient record has been initialized. You can now browse doctors and schedule consultations.",
                     "system"
                 )

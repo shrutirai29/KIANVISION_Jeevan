@@ -1,13 +1,13 @@
-# IMPLEMENTATION REPORT — KIANVISION HEALTH
+# IMPLEMENTATION REPORT — Jeevan
 **Smart Healthcare Appointment & Management System**
 *Date: 2026-11-24 | Release Version: 2.0-Enterprise*
-*Repository: https://github.com/shrutirai29/KIANVISION_health*
+*Repository: https://github.com/shrutirai29/Jeevan_health*
 
 ---
 
 ## 1. Executive Summary
 
-This report documents the completion of the enterprise upgrade for **KIANVISION HEALTH** (Smart Healthcare Appointment & Management System). The upgrade transformed the prototype into a secure, responsive, full-featured Healthcare SaaS platform that adheres to clinical best practices, robust Role-Based Access Control (RBAC), and modern UI/UX design standards.
+This report documents the completion of the enterprise upgrade for **Jeevan** (Smart Healthcare Appointment & Management System). The upgrade transformed the prototype into a secure, responsive, full-featured Healthcare SaaS platform that adheres to clinical best practices, robust Role-Based Access Control (RBAC), and modern UI/UX design standards.
 
 All 10 original project requirements were preserved, enhanced, and validated alongside newly introduced enterprise capabilities. Both the **Web Application** and **Python Terminal CLI** operate simultaneously on the exact same SQLite database (`healthcare.db`).
 
@@ -127,8 +127,8 @@ Database modifications were implemented with dynamic checking (`migrate_db` in `
 
 ## 6. UI / UX Redesign
 
-The web application was rebuilt using the official **KIANVISION HEALTH** emerald clinical design system (Strictly NO BLUE):
-- **Product Name**: KIANVISION HEALTH
+The web application was rebuilt using the official **Jeevan** emerald clinical design system (Strictly NO BLUE):
+- **Product Name**: Jeevan
 - **Tagline**: Care, Connected. Healthcare, Simplified.
 - **Palette (NO BLUE)**:
   - Forest Emerald: `#174A3A` (sidebar navigation, primary buttons, branding)
@@ -163,7 +163,7 @@ The web application was rebuilt using the official **KIANVISION HEALTH** emerald
 | `services.py` | Service Layer | Scrypt password hashing, in-app notification service, atomic transactions (`BEGIN IMMEDIATE`), password change method, schedule configuration, patient profile updates, prescription queries, and CSV generators. |
 | `app.py` | API / Routing | Server-side sessions, spoofed identity rejection, global CSRF enforcement via `@app.before_request`, password change endpoint, login rate limiter, RBAC decorators, notification routes, CSV export routes, printable summary endpoint. |
 | `validators.py` | Validation | Validations for name, email, phone, age, gender, date, time slots, passwords, and clinical text fields. |
-| `templates/index.html` | Frontend Template | Complete semantic redesign for KIANVISION HEALTH: sidebar navigation, patient portal, doctor portal, admin operations console, and accessible modals. |
+| `templates/index.html` | Frontend Template | Complete semantic redesign for Jeevan: sidebar navigation, patient portal, doctor portal, admin operations console, and accessible modals. |
 | `static/css/style.css` | Styling | Strict NO BLUE Emerald Clinical design system (`#174A3A`, `#10382B`, `#2F6B55`, `#78A68F`, `#E3EFE8`, `#F7F6F1`, `#17211D`), button loading states, empty states, and responsive media queries. |
 | `static/js/app.js` | Frontend Logic | Modular JS client handling sessions, CSRF headers, button loading spinners, modal ESC key dismiss, portal switching, guided slot picker, and modal interactions. |
 | `tests/test_system.py` | Verification | Expanded to cover all 20 required unit and integration scenarios. |

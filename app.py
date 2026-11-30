@@ -12,7 +12,7 @@ import validators
 app = Flask(__name__)
 
 # Security Configuration
-app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "kianvision-enterprise-healthcare-secret-key-2026")
+app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "jeevan-enterprise-healthcare-secret-key-2026")
 app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(hours=8)
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
@@ -284,7 +284,7 @@ def export_appointments_csv():
     return Response(
         csv_data,
         mimetype="text/csv",
-        headers={"Content-Disposition": f"attachment;filename=kianvision_appointments_{date.today()}.csv"}
+        headers={"Content-Disposition": f"attachment;filename=jeevan_appointments_{date.today()}.csv"}
     )
 
 @app.route("/api/admin/export/audit", methods=["GET"])
@@ -294,7 +294,7 @@ def export_audit_csv():
     return Response(
         csv_data,
         mimetype="text/csv",
-        headers={"Content-Disposition": f"attachment;filename=kianvision_audit_trail_{date.today()}.csv"}
+        headers={"Content-Disposition": f"attachment;filename=jeevan_audit_trail_{date.today()}.csv"}
     )
 
 # -----------------------------------------------------------------------------
@@ -689,7 +689,7 @@ def get_appointment_clinical_summary(appointment_id):
     return jsonify({
         "appointment": appt,
         "facility": {
-            "name": "KIANVISION HEALTH",
+            "name": "Jeevan",
             "tagline": "Care, Connected. Healthcare, Simplified.",
             "emergency_phone": "+1 (800) 555-KIAN",
             "address": "742 Healthcare Boulevard, Medical District"
@@ -755,7 +755,7 @@ if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     host = os.environ.get("HOST", "0.0.0.0")
     print("\n" + "=" * 68)
-    print(f" KIANVISION HEALTH Web Application running at http://127.0.0.1:{port}")
+    print(f" Jeevan Web Application running at http://127.0.0.1:{port}")
     print(" Care, Connected. Healthcare, Simplified.")
     print("=" * 68 + "\n")
     app.run(host=host, port=port, debug=False)

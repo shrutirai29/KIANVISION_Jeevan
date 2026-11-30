@@ -1,195 +1,137 @@
-# KIANVISION HEALTH — Smart Healthcare Appointment & Management System
-> **Care, Connected. Healthcare, Simplified.**  
-> An Enterprise-Grade, HIPAA-Ready Clinical Consultation & Hospital Management SaaS Platform.
+# Jeevan
+
+**Care, Connected. Healthcare, Simplified.**
+
+**Jeevan** is a full-stack healthcare appointment scheduling, clinical consultation, and hospital operations platform built with Flask, SQLite, and vanilla JavaScript. It connects **Patients**, **Doctors**, and **Hospital Administrators** through role-isolated portals backed by atomic slot-conflict protection, immutable clinical records, and an append-only audit trail.
 
 ---
 
-## 🏥 Project Overview
+## Screenshots
 
-**KIANVISION HEALTH** is a full-stack, secure, modern healthcare management system designed for hospitals, clinical practices, and multi-specialty healthcare networks. It provides a complete digital experience for **Patients**, **Doctors**, and **Hospital Administrators**, accessible via an intuitive **Web Application** and an interactive **Python Terminal CLI**, both operating synchronously on the same underlying SQLite database.
+### Authentication Portal
+![Jeevan Login Page](docs/screenshots/login.png)
 
----
+### Patient Dashboard
+![Jeevan Patient Dashboard](docs/screenshots/patient-dashboard.png)
 
-## 🏗️ System Architecture
+### Doctor Clinical Command Center
+![Jeevan Doctor Dashboard](docs/screenshots/doctor-dashboard.png)
 
-The project preserves a clean, modular, and maintainable architecture:
-
-- **Backend Framework**: Python 3.11+ / Flask RESTful API (`app.py`).
-- **Business Logic Layer**: `HealthcareService` in `services.py` encapsulating role-based access control, atomic transaction locking, and clinical validation.
-- **Database Layer**: SQLite 3 (`healthcare.db`) via `database.py` with foreign key enforcement (`PRAGMA foreign_keys = ON`), dynamic migrations (`migrate_db`), and query indexing.
-- **Security Engine**:
-  - Werkzeug scrypt password hashing (`generate_password_hash`, `check_password_hash`).
-  - Signed server-side Flask session cookies (`HttpOnly`, `SameSite=Lax`).
-  - Per-session cryptographic CSRF tokens (`X-CSRF-Token`).
-  - In-memory rate limiting against brute-force login attempts (5 attempts / 5 minutes).
-  - Strict server-side RBAC decorators (`@login_required`, `@role_required`).
-- **Web Frontend**:
-  - Modern Single-Page Application (SPA) architecture in `templates/index.html`.
-  - Vanilla JavaScript (`static/js/app.js`) with asynchronous state management, skeleton loaders, and toast notifications.
-  - Custom Healthcare SaaS CSS Design System (`static/css/style.css`) using the official Emerald Clinical Identity (Forest Emerald `#174A3A`, Dark Forest `#10382B`, Clinical Green `#2F6B55`, Sage `#78A68F`, Pale Sage `#E3EFE8`, Warm Ivory `#F7F6F1`, Charcoal `#17211D` — strictly ZERO BLUE).
-- **Terminal CLI Interface**: Menu-driven terminal console (`main.py`) providing full administrative, physician, and patient capabilities.
-- **Automated Verification**: Comprehensive test suites in `tests/test_system.py` (20 required scenarios) and `tests/test_e2e.py` (8-step end-to-end clinical lifecycle).
+### Admin Operations Overview
+![Jeevan Admin Dashboard](docs/screenshots/admin-dashboard.png)
 
 ---
 
-## 🌟 Core Features & Role Capabilities
+## Key Features
 
-### 1. 👤 Patient Portal
-- **Secure Registration & Authentication**: Full profile registration with age, gender, phone, email, and password hashing.
-- **Interactive Guided Booking**: Real-time specialist search, interactive calendar, and dynamically rendered consultation slots.
-- **Appointment Management**: View upcoming vs. past visits, self-service cancellation with mandatory reason, and conflict-checked rescheduling.
-- **Prescription & Clinical Records**: View verified diagnoses, dosage instructions, and attending clinician notes.
-- **Printable Clinical Summary**: Generate official consultation records with clinic information and mandatory clinical disclaimer.
-- **Profile Management**: Update contact details, age, gender, and password.
+### Patient Portal
+- **Account Registration & Login**: Register with validated demographics and sign in via email or Patient ID, or test immediately with Quick Demo Access.
+- **Specialist Discovery**: Browse active physicians by specialization, experience, qualifications, and consultation availability.
+- **Atomic Appointment Booking**: Real-time time-slot picker (`Scheduled`, `Rescheduled`, `Completed`, `Cancelled`) with database-level conflict prevention so two patients cannot book the same doctor slot simultaneously.
+- **Reschedule & Cancel Workflows**: Self-service appointment rescheduling and cancellation with automatic notifications and audit logging.
+- **Medical History & Prescriptions**: View completed consultations, recorded diagnoses, prescriptions, and physician recommendations.
 
-### 2. 🩺 Doctor Portal
-- **Consultation Queue**: Real-time queue of scheduled patients with symptom previews.
-- **Clinical Notes Recording**: Finalize consultations with required **Diagnosis**, **Prescription**, and **Recommendations**.
-- **Immutable Records**: Once completed by the attending doctor, appointments are permanently locked against future alterations.
-- **Schedule Overview**: Review configured operating hours and slot durations.
-- **Doctor Profile Management**: Update qualifications, board certifications, and clinical biography.
+### Doctor Portal (Clinical Command Center)
+- **Editorial Clinical Workspace**: Asymmetric `TODAY'S CARE` workload summary, featured `NEXT APPOINTMENT` card, chronological `TODAY'S TIMELINE`, and initials-based `CLINICAL QUEUE`.
+- **Two-Column Digital Clinical Chart**: Review patient context (demographics, schedule, chief complaint) alongside clinical documentation (Diagnosis, Prescription & Dosage Details, Recommendations & Patient Advice).
+- **Immutable Clinical Records**: Completing a consultation permanently locks clinical notes against post-completion edits and provides printable clinical summaries.
+- **Patient Directory & Schedule**: Search assigned patients, view visit history, and review configured weekly working hours and slot duration.
 
-### 3. 🛡️ Hospital Administrator Portal
-- **Operational Overview**: Real-time hospital metrics (registered patients, active doctors, scheduled, completed, and cancelled visits).
-- **Doctor Management**: Add new doctors, configure working hours (`09:00 AM - 05:00 PM`), and toggle doctor availability (`Active` / `Inactive`).
-- **Patient Directory**: Search patients and manage account status.
-- **Appointment Overseer**: Filter appointments by status, physician, patient, and date.
-- **Operational Analytics**: Visual specialization distribution, doctor workload breakdown, and completion rate analytics.
-- **Append-Only Audit Trail**: Immutable log of every appointment status transition, acting user, reason, and timestamp.
-- **One-Click CSV Export**: Export hospital appointments and complete audit logs in CSV format.
+### Admin Portal
+- **Operations Overview**: Live hospital metrics across registered patients, active physicians, scheduled visits, and completed consultations, plus specialization breakdowns and workload tables.
+- **Operational Analytics**: Consultation status distribution and department volume breakdown.
+- **Doctor Management**: Onboard new physicians, edit profiles/schedules, and toggle active consultation availability.
+- **Append-Only Audit Trail & CSV Exports**: Inspect tamper-evident operational logs and export appointments or audit trails to CSV.
 
 ---
 
-## 🎨 Design System & Color Palette (Emerald Clinical Identity — NO BLUE)
+## Security & Architecture
 
-KIANVISION HEALTH follows a sophisticated healthcare-inspired **Forest Emerald + Sage + Warm Ivory + Charcoal** visual identity:
-
-| Role / Element | Color Variable | Hex Code | Purpose |
-| :--- | :--- | :--- | :--- |
-| **Forest Emerald** | `--primary` | `#174A3A` | Sidebar navigation, primary buttons, branding |
-| **Dark Forest** | `--primary-dark` | `#10382B` | Button hover, sidebar footer |
-| **Clinical Green** | `--primary-light`| `#2F6B55` | Specialty indicators, interactive highlights |
-| **Sage** | `--accent` | `#78A68F` | Active menu accents, icon accents |
-| **Pale Sage** | `--accent-soft` | `#E3EFE8` | Soft panels, badges, icon containers |
-| **Warm Ivory** | `--background` | `#F7F6F1` | Primary application background |
-| **Clean White** | `--surface` | `#FFFFFF` | Elevating panels, cards, modals |
-| **Charcoal** | `--text-primary` | `#17211D` | High-contrast readable typography |
-| **Gray-Green** | `--text-secondary`| `#66736C`| Descriptions, supporting metadata, timestamps |
-| **Sage Border** | `--border` | `#DCE3DE` | Clean borders |
+- **Role-Based Access Control (RBAC)**: Server-side session enforcement (`patient`, `doctor`, `admin`) protecting every API endpoint and clinical record.
+- **CSRF Protection**: Token-verified state-changing requests (`POST`, `PUT`, `PATCH`, `DELETE`) via `/api/auth/csrf`.
+- **Password Hashing & Input Validation**: Werkzeug PBKDF2 password hashing and centralized validation in `validators.py`.
+- **Rate Limiting & Security Headers**: Login/API rate-limiting and hardened HTTP response headers in `app.py`.
+- **Concurrency Safety**: Transactional slot checks in `services.py` and `database.py` preventing double-booking race conditions.
 
 ---
 
-## 🔒 Security & Data Integrity Safeguards
+## Tech Stack
 
-1. **Strict Server-Side Authorization**: Client-controlled role headers (`X-User-Role`, `X-User-Id`) are never trusted for cookie sessions; user identity is strictly retrieved from verified server-side session cookies.
-2. **Atomic Double-Booking Prevention**: Database operations execute inside atomic SQLite `BEGIN IMMEDIATE` transactions to prevent race conditions during concurrent booking requests.
-3. **Slot Release**: When an appointment is cancelled, its slot is immediately released and made available for other patients.
-4. **Completed Visit Immutability**: Completed appointments cannot be cancelled, rescheduled, or overwritten.
-5. **Rate Limiting**: Authentication routes are protected by IP and identifier rate limiting (max 5 failed attempts per 5-minute window).
-6. **CSRF Protection**: All state-changing requests (POST, PUT, DELETE) require a cryptographically verified `X-CSRF-Token` header.
-7. **Environment Secrets**: Secrets, admin passwords, and database paths are loaded from environment variables with safe development defaults.
+- **Backend**: Python 3.11+, Flask (`>=2.2.0`), Werkzeug (`>=2.2.0`)
+- **Database**: SQLite (`healthcare.db`) with parameterized queries and schema initialization
+- **Frontend**: Semantic HTML5 (`templates/index.html`), custom CSS (`static/css/style.css`), vanilla ES6 JavaScript (`static/js/app.js`)
+- **CLI**: Interactive terminal interface via `main.py`
 
 ---
 
-## 🚀 Quick Start Guide
+## Project Structure
 
-### Prerequisites
-- Python 3.10+ installed
-- SQLite3 (included with Python)
+```text
+Jeevan/
+├── app.py                     # Flask application, API routes, RBAC, CSRF & security headers
+├── services.py                # Business logic, appointment state machine, clinical records & audit
+├── database.py                # SQLite connection management, schema & seed data
+├── validators.py              # Input validation & sanitization rules
+├── main.py                    # Interactive CLI entry point
+├── templates/
+│   └── index.html             # Single-page multi-portal UI (Auth, Patient, Doctor, Admin)
+├── static/
+│   ├── css/style.css          # Unified Plum / Lavender / Peach design system
+│   ├── js/app.js              # Frontend state management, API client & portal renderers
+│   └── img/                   # Healthcare login artwork & illustration assets
+├── docs/
+│   └── screenshots/           # UI screenshots embedded in README
+├── tests/
+│   ├── test_system.py         # Core system & business logic tests (20 tests)
+│   ├── test_e2e.py            # End-to-end 8-step clinical workflow test
+│   └── test_security_audit.py # Security, RBAC & CSRF audit tests (6 tests)
+├── .env.example               # Environment variable template
+└── requirements.txt           # Python dependencies
+```
 
-### 1. Installation
-Clone the repository and install dependencies:
+---
+
+## Getting Started
+
+### 1. Clone & Install Dependencies
+
 ```bash
 git clone https://github.com/shrutirai29/KIANVISION_health.git
 cd KIANVISION_health
 pip install -r requirements.txt
 ```
 
-### 2. Environment Configuration
-Copy `.env.example` to `.env` (optional for local development; defaults are provided):
-```bash
-cp .env.example .env
-```
+### 2. Configure Environment (Optional)
 
-### 3. Launch the Web Application
+Copy `.env.example` to `.env` and customize `SECRET_KEY`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, or `PORT` as needed.
+
+### 3. Run the Web Application
+
 ```bash
 python app.py
 ```
-Open **[http://127.0.0.1:5000](http://127.0.0.1:5000)** in your browser.
 
-### 4. Launch the Interactive CLI
-In a separate terminal:
+Open **http://127.0.0.1:5000** in your browser.
+
+### 4. Run the CLI (Optional)
+
 ```bash
 python main.py
 ```
 
 ---
 
-## 🔑 Demo Credentials for Local Evaluation
+## Running Tests
 
-> [!WARNING]
-> **DEMO EVALUATION CREDENTIALS ONLY**: The default credentials listed below (`admin / admin123`) are pre-seeded for demonstration and automated testing only. In production environments, never deploy with default credentials. Set high-entropy credentials via `ADMIN_PASSWORD` and `SECRET_KEY` environment variables.
+Run the full automated test suite:
 
-| Role | Identifier / Email | Password | Environment Variable | Notes |
-| :--- | :--- | :--- | :--- | :--- |
-| **Admin** | `admin` | `admin123` *(Demo)* | `ADMIN_PASSWORD` | Hospital administration, doctor onboarding, audit logs, CSV exports |
-| **Doctor** | `1` or `Dr. Sarah Jenkins` | `password123` | N/A | Cardiology specialist with active consultations |
-| **Doctor** | `2` or `Dr. Rajesh Sharma` | `password123` | N/A | Senior Neurologist |
-| **Doctor** | `3` or `Dr. Emily Chen` | `password123` | N/A | Pediatrics specialist |
-| **Patient**| `1` or `alice.smith@example.com`| `password123` | N/A | Demo patient profile with existing visits |
-| **Patient**| `2` or `bob.miller@example.com` | `password123` | N/A | Demo patient profile |
-
-*(One-click demo buttons are available on all login screens for testing).*
-
----
-
-## 🧪 Automated Testing Suite
-
-The repository includes a comprehensive 20-scenario unit/integration test suite, an 8-step end-to-end integration test, and a dedicated security audit suite:
-
-### 1. Run All 20 Functional & System Tests:
 ```bash
 python tests/test_system.py
-```
-**Test Coverage Matrix:**
-1. `test_01_patient_registration`: Valid patient registration & credential storage.
-2. `test_02_duplicate_email_prevention`: Rejection of duplicate email addresses.
-3. `test_03_authentication`: Successful authentication for Patient, Doctor, Admin.
-4. `test_04_invalid_authentication`: Rejection of invalid passwords and non-existent IDs.
-5. `test_05_patient_data_isolation`: Patients cannot access records of other patients.
-6. `test_06_doctor_data_isolation`: Doctors only access their assigned consultations.
-7. `test_07_admin_authorization`: Full system administrative privilege verification.
-8. `test_08_appointment_booking`: Slot allocation and status transition to `Scheduled`.
-9. `test_09_doctor_double_booking`: Prevention of doctor double-booking.
-10. `test_10_patient_double_booking`: Prevention of patient concurrent appointments.
-11. `test_11_concurrent_booking_attempts`: Threaded concurrent booking atomic race protection.
-12. `test_12_cancellation`: Patient cancellation with mandatory reason.
-13. `test_13_slot_release`: Immediate slot release upon cancellation.
-14. `test_14_rescheduling`: Rescheduling to new date/slot with full conflict checks.
-15. `test_15_completed_appointment_immutability`: Prevention of cancellation/rescheduling of completed visits.
-16. `test_16_clinical_notes_persistence`: Persistence of diagnosis and prescription.
-17. `test_17_audit_log_creation`: Verification of append-only audit trail logs.
-18. `test_18_invalid_api_inputs`: Validation rejection of past dates and invalid slots.
-19. `test_19_authentication_bypass_attempts`: Denial of spoofed role headers on protected routes.
-20. `test_20_session_expiration_and_rate_limiting`: Rate-limiting triggers on brute-force attempts.
-
-### 2. Run End-to-End (E2E) Flow Test (8 Steps):
-```bash
 python tests/test_e2e.py
-```
-
-### 3. Run Security Hardening Audit Suite:
-```bash
 python tests/test_security_audit.py
 ```
 
----
-
-## 🚢 Production Deployment
-
-For production deployments, use a production WSGI server such as Gunicorn:
-```bash
-pip install gunicorn
-gunicorn -w 4 -b 0.0.0.0:5000 app:app
-```
-Ensure that `FLASK_ENV=production` and `SECRET_KEY` are configured in your production environment variables.
+All 3 test suites verify:
+- **System Tests (`test_system.py`)**: 20 tests covering registration, auth, booking conflicts, rescheduling, cancellation, clinical completion, and immutability.
+- **End-to-End Workflow (`test_e2e.py`)**: 8-step patient registration → booking → doctor queue → consultation completion → patient clinical history retrieval.
+- **Security Audit (`test_security_audit.py`)**: 6 tests covering RBAC isolation, CSRF enforcement, unauthorized access blocking, and audit logging.

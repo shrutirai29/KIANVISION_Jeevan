@@ -1,4 +1,4 @@
-# IMPLEMENTATION PLAN — KIANVISION HEALTH
+# IMPLEMENTATION PLAN — Jeevan
 **Smart Healthcare Appointment & Management System**
 *Date: 2026-11-24 | Version: 2.0-Enterprise*
 
@@ -25,7 +25,7 @@
 | **Appointment Lifecycle** | Scheduled, Cancelled, Rescheduled, Completed; immutability of Completed | Basic concurrency check; no printable clinical summary/prescription export | SQLite `BEGIN IMMEDIATE` atomic locking for conflict prevention; printable/downloadable consultation records with disclaimer |
 | **Notification System** | None | No notifications for booking, cancellation, rescheduling | Modular notification service, SQLite `notifications` table, in-app notification center bell & API |
 | **Admin Operations** | Summary counts, basic appointment table, basic audit logs | No doctor availability edit, no advanced analytics, no CSV export, audit logs not strictly protected | Operational metrics, appointment analytics, doctor schedule management, CSV exports for appointments & audit logs |
-| **UI / UX Design** | Basic blue/gray theme, simple tab switching | Does not match KIANVISION HEALTH design system; missing mobile sidebar, modern SaaS cards, toast system | Complete redesign with KIANVISION Navy (`#102A43`), Blue (`#247BA0`), Teal (`#16A085`), Mint (`#DFF5EF`), Surface (`#FFFFFF`); responsive sidebar navigation; polished SaaS modals |
+| **UI / UX Design** | Basic blue/gray theme, simple tab switching | Does not match Jeevan design system; missing mobile sidebar, modern SaaS cards, toast system | Complete redesign with Jeevan Navy (`#102A43`), Blue (`#247BA0`), Teal (`#16A085`), Mint (`#DFF5EF`), Surface (`#FFFFFF`); responsive sidebar navigation; polished SaaS modals |
 | **CLI Compatibility** | Working directly with `services.py` | Must maintain backward-compatible method signatures in `services.py` | Keep existing method parameter defaults so `main.py` continues working seamlessly |
 
 ---
@@ -104,7 +104,7 @@ All modifications will be executed idempotently in `database.py` via `migrate_db
 - Append-only audit logging: record all transitions with before/after state and acting user.
 - CSV export endpoints: `/api/admin/export/appointments` and `/api/admin/export/audit`.
 
-### Phase 7: KIANVISION HEALTH UI/UX Redesign
+### Phase 7: Jeevan UI/UX Redesign
 - Redesign `templates/index.html` with modern semantic markup, responsive sidebar, top navbar with notification dropdown, and user profile badges.
 - Implement official color system in `static/css/style.css` using CSS custom properties (`--primary: #102A43`, `--primary-blue: #247BA0`, `--accent: #16A085`, etc.).
 - Refactor `static/js/app.js` into clean, modular handlers for Patient, Doctor, and Admin views with toast notifications, skeleton loaders, and interactive modals.
