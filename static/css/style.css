@@ -4192,8 +4192,8 @@ body.role-doctor .backdrop-curves {
   color: #4A304F;
 }
 
-/* Dark Plum Vertical Navigation Rail (Unified Across Patient, Doctor & Admin) */
-@media (min-width: 961px) {
+/* Align sticky sidebar breakpoint cleanly with mobile drawer (992px) */
+@media (min-width: 993px) {
   .app-shell .app-sidebar {
     position: sticky;
     top: 0;
@@ -5312,6 +5312,156 @@ body.role-doctor .doctor-skeleton {
   .nc-actions .btn-danger-sm {
     flex: 1 1 auto;
     justify-content: center;
+  }
+}
+
+/* ==========================================================================
+   UNIVERSAL MULTI-DEVICE RESPONSIVE POLISH (320px – 1440px+)
+   ========================================================================== */
+
+@media (max-width: 992px) {
+  .main-content,
+  .content-viewport {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .doctor-picker-grid {
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .panel-header.flex-between {
+    flex-wrap: wrap;
+    gap: 0.65rem;
+  }
+
+  .panel-header-actions {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .pill-filter-group {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .search-box-pill {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .search-box-pill input {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .doctor-queue-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.9rem 0.85rem;
+  }
+
+  .doctor-queue-item .dqi-main {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+  }
+
+  .doctor-queue-item .dqi-actions {
+    width: 100%;
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .notification-dropdown {
+    position: fixed;
+    top: calc(var(--header-height) + 6px);
+    left: 0.75rem;
+    right: 0.75rem;
+    width: auto;
+    max-width: calc(100vw - 1.5rem);
+  }
+
+  .user-profile-dropdown {
+    width: min(260px, calc(100vw - 1.25rem));
+    right: 0;
+  }
+
+  .portal-section,
+  .sub-tab-content,
+  .panel-card,
+  .panel-body,
+  .booking-layout > *,
+  .dashboard-split-grid > *,
+  .two-col-grid > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .export-actions {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .export-actions .btn,
+  .btn-block {
+    width: 100%;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .content-viewport {
+    padding: 0.75rem;
+  }
+
+  .slot-picker-wrap,
+  .slots-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .slot-pill {
+    width: 100%;
+    text-align: center;
+    justify-content: center;
+  }
+
+  .doctor-hero-banner {
+    padding: 1.15rem 1rem;
+  }
+
+  .doctor-care-summary-card {
+    padding: 1.25rem 1.15rem;
+  }
+
+  .dcs-supporting-strip {
+    gap: 0.5rem;
+  }
+
+  .dcs-support-val {
+    font-size: 1.15rem;
+  }
+
+  .aeh-name {
+    font-size: 0.86rem;
+  }
+
+  .aeh-link-btn {
+    padding: 0.38rem 0.75rem;
+    font-size: 0.76rem;
+  }
+
+  .ael-headline {
+    font-size: 1.7rem;
+  }
+
+  .auth-editorial-card {
+    padding: 1.15rem 1rem;
   }
 }
 
