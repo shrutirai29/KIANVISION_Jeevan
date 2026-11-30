@@ -152,6 +152,8 @@ function getDoctorInitial(name) {
 // Authentication Layout & Role Tab Switching
 // -----------------------------------------------------------------------------
 function switchAuthRole(role) {
+  const authLayout = document.getElementById("authLayout");
+  if (authLayout) authLayout.setAttribute("data-auth-role", role);
   const roles = ["patient", "doctor", "admin"];
   roles.forEach(r => {
     const tab = document.getElementById(`authTab${capitalize(r)}`);

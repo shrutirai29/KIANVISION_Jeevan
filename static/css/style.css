@@ -2778,19 +2778,20 @@ a {
   align-items: stretch;
 }
 
-/* Left Showcase Panel */
+/* Left Showcase Panel (Consistent Light Clinical Card Language) */
 .auth-showcase-panel {
   position: relative;
-  background: linear-gradient(155deg, var(--primary) 0%, var(--primary-dark) 100%);
-  color: #FFFFFF;
+  background: linear-gradient(155deg, #FFFFFF 0%, #F7FAF8 60%, #EBF3EE 100%);
+  color: var(--text-primary);
   border-radius: 20px;
   padding: 1.55rem 1.85rem;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   overflow: hidden;
-  box-shadow: 0 20px 48px rgba(16, 56, 43, 0.2);
-  border: 1px solid rgba(120, 166, 143, 0.24);
+  box-shadow: 0 16px 44px rgba(23, 74, 58, 0.07);
+  border: 1px solid var(--border);
+  transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
 .showcase-ornament {
@@ -2821,29 +2822,29 @@ a {
   width: 42px;
   height: 42px;
   font-size: 1.2rem;
-  background: rgba(227, 239, 232, 0.14);
+  background: var(--primary);
   color: var(--accent-soft);
-  border: 1px solid rgba(120, 166, 143, 0.35);
-  box-shadow: none;
+  border: 1px solid rgba(23, 74, 58, 0.18);
+  box-shadow: 0 6px 16px rgba(23, 74, 58, 0.16);
 }
 
 .showcase-brand-title {
   font-family: var(--font-heading);
   font-size: 1.15rem;
   font-weight: 800;
-  color: #FFFFFF;
+  color: var(--text-primary);
   letter-spacing: -0.01em;
   margin: 0;
 }
 
 .showcase-brand-title span {
-  color: var(--accent);
-  font-weight: 600;
+  color: var(--primary);
+  font-weight: 700;
 }
 
 .showcase-brand-tagline {
   font-size: 0.76rem;
-  color: #B8CFC3;
+  color: var(--text-secondary);
   margin: 2px 0 0 0;
 }
 
@@ -2851,7 +2852,7 @@ a {
   font-family: var(--font-heading);
   font-size: 1.48rem;
   font-weight: 700;
-  color: #FFFFFF;
+  color: var(--text-primary);
   line-height: 1.22;
   letter-spacing: -0.02em;
   margin-bottom: 0.5rem;
@@ -2859,7 +2860,7 @@ a {
 
 .showcase-lead {
   font-size: 0.85rem;
-  color: #D2E3DA;
+  color: var(--text-secondary);
   line-height: 1.45;
   margin-bottom: 1rem;
 }
@@ -2882,9 +2883,9 @@ a {
   height: 36px;
   min-width: 36px;
   border-radius: 10px;
-  background: rgba(227, 239, 232, 0.12);
-  border: 1px solid rgba(120, 166, 143, 0.25);
-  color: var(--accent-soft);
+  background: var(--accent-soft);
+  border: 1px solid var(--border);
+  color: var(--primary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2895,14 +2896,14 @@ a {
   display: block;
   font-size: 0.9rem;
   font-weight: 600;
-  color: #FFFFFF;
+  color: var(--text-primary);
   margin-bottom: 2px;
 }
 
 .showcase-pillars span {
   display: block;
   font-size: 0.8rem;
-  color: #B8CFC3;
+  color: var(--text-secondary);
   line-height: 1.4;
 }
 
@@ -2913,14 +2914,46 @@ a {
   align-items: center;
   gap: 0.5rem;
   padding: 0.45rem 0.85rem;
-  background: rgba(16, 56, 43, 0.55);
-  border: 1px solid rgba(120, 166, 143, 0.28);
+  background: var(--accent-soft);
+  border: 1px solid var(--border);
   border-radius: var(--radius-full);
   font-size: 0.74rem;
   font-weight: 600;
-  color: var(--accent-soft);
+  color: var(--primary);
   width: fit-content;
   margin-top: 1.25rem;
+}
+
+/* Role-Aware Doctor Auth Palette (Matches Plum / Lavender / Peach Doctor Portal) */
+#authLayout[data-auth-role="doctor"] {
+  --primary: #4A304F;
+  --primary-dark: #352238;
+  --primary-light: #6A4A70;
+  --accent: #9B83A8;
+  --accent-soft: #E9E1EC;
+  --border: #E4DDE5;
+  --text-primary: #29232A;
+  --text-secondary: #756C75;
+}
+
+#authLayout[data-auth-role="doctor"] .auth-showcase-panel {
+  background: linear-gradient(155deg, #FFFFFF 0%, #FAF6FA 60%, #EFE7F1 100%);
+  box-shadow: 0 16px 44px rgba(53, 34, 56, 0.08);
+}
+
+#authLayout[data-auth-role="doctor"] .auth-role-tabs {
+  background: #EFEAEF;
+}
+
+#authLayout[data-auth-role="doctor"] .auth-demo-section {
+  background: #FAF6FA;
+  border-color: #9B83A8;
+}
+
+#authLayout[data-auth-role="doctor"] .chip-btn:hover {
+  background: #F7E8E2;
+  border-color: #E8B7A8;
+  color: #4A304F;
 }
 
 /* Right Auth Form Panel */
