@@ -5274,6 +5274,47 @@ body.role-doctor .doctor-skeleton {
   }
 }
 
+/* Mobile Patient Dashboard Compact Doctor Card & Next Consultation Overflow Fix */
+@media (max-width: 640px) {
+  .doctor-compact-card {
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .doctor-compact-card .dcc-info {
+    min-width: 0;
+    flex: 1 1 calc(100% - 60px);
+  }
+
+  .doctor-compact-card .dcc-actions {
+    width: 100%;
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+  }
+
+  .next-consultation-populated,
+  .next-patient-populated {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.9rem;
+  }
+
+  .nc-actions {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .nc-actions .btn,
+  .nc-actions .btn-outline-sm,
+  .nc-actions .btn-danger-sm {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
+
 
 
 

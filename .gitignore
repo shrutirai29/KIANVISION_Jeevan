@@ -38,10 +38,14 @@ venv.bak/
 *.swp
 *.swo
 
-# Testing & Coverage
+# Testing, Databases & Coverage
 .pytest_cache/
 .coverage
 htmlcov/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite*
 tests/*.db
 
 # Logs

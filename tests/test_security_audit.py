@@ -112,5 +112,101 @@ class TestSecurityHardening(unittest.TestCase):
         self.assertEqual(res_ok.status_code, 200)
         self.assertTrue(res_ok.get_json()["success"])
 
+    def test_07_werkzeug_user_agent_cannot_bypass_csrf(self):
+        """Werkzeug User-Agent must never bypass CSRF enforcement."""
+        res = self.client.post(
+            "/api/appointments/1/cancel",
+            json={"reason": "Werkzeug UA CSRF bypass attempt"},
+            headers={"User-Agent": "Werkzeug/3.1.0"}
+        )
+        self.assertEqual(res.status_code, 403)
+        self.assertIn("CSRF", res.get_json().get("error", ""))
+
+    def test_08_password_fallback_bypass_blocked(self):
+        """After password change, old default 'password123' and empty password must fail."""
+        res_old = self.client.post(
+            "/api/auth/login",
+            json={"role": "Doctor", "identifier": "1", "password": "password123"},
+            headers={"User-Agent": "Mozilla/5.0"}
+        )
+        self.assertEqual(res_old.status_code, 401)
+
+        res_empty = self.client.post(
+            "/api/auth/login",
+            json={"role": "Doctor", "identifier": "1", "password": ""},
+            headers={"User-Agent": "Mozilla/5.0"}
+        )
+        self.assertEqual(res_empty.status_code, 401)
+
+    def test_09_doctor_cannot_view_unassigned_patient(self):
+        """Doctor 2 cannot inspect Patient 1 when Patient 1 has no appointment with Doctor 2."""
+        login_doc2 = self.client.post(
+            "/api/auth/login",
+            json={"role": "Doctor", "identifier": "2", "password": "password123"},
+            headers={"User-Agent": "Mozilla/5.0"}
+        )
+        self.assertEqual(login_doc2.status_code, 200)
+        res = self.client.get("/api/patients/1", headers={"User-Agent": "Mozilla/5.0"})
+        self.assertEqual(res.status_code, 403)
+
+    def test_10_inactive_patient_session_rejected(self):
+        """Deactivated patient account cannot continue using an existing session."""
+        login_p2 = self.client.post(
+            "/api/auth/login",
+            json={"role": "Patient", "identifier": "2", "password": "password123"},
+            headers={"User-Agent": "Mozilla/5.0"}
+        )
+        self.assertEqual(login_p2.status_code, 200)
+        self.service.update_patient_status(2, "Inactive", requester_role="Admin")
+        res = self.client.get("/api/patients/me", headers={"User-Agent": "Mozilla/5.0"})
+        self.assertEqual(res.status_code, 401)
+        self.service.update_patient_status(2, "Active", requester_role="Admin")
+
+    def test_11_csv_formula_injection_neutralized(self):
+        """CSV exports neutralize cells starting with =, +, -, @."""
+        from services import _csv_safe
+        self.assertEqual(_csv_safe("=CMD()"), "'=CMD()")
+        self.assertEqual(_csv_safe("+1+1"), "'+1+1")
+        self.assertEqual(_csv_safe("-2+3"), "'-2+3")
+        self.assertEqual(_csv_safe("@SUM(A1)"), "'@SUM(A1)")
+        self.assertEqual(_csv_safe("Normal text"), "Normal text")
+
+    def test_12_concurrent_booking_conflict_protection(self):
+        """Simultaneous booking requests for the same doctor slot allow only one winner."""
+        import concurrent.futures
+        from datetime import date, timedelta
+        target_date = (date.today() + timedelta(days=20)).strftime("%Y-%m-%d")
+
+        def attempt_book(pid):
+            return self.service.book_appointment(
+                patient_id=pid,
+                doctor_id=4,
+                appointment_date=target_date,
+                time_slot="03:00 PM",
+                notes="Concurrent race test",
+                requester_id=pid,
+                requester_role="Patient"
+            )
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(attempt_book, [1, 3]))
+        successes = [r for r in results if r["success"]]
+        failures = [r for r in results if not r["success"]]
+        self.assertEqual(len(successes), 1)
+        self.assertEqual(len(failures), 1)
+
+    def test_13_security_headers_and_payload_limit(self):
+        """Security headers are present and >1MB payload is rejected with 413."""
+        res = self.client.get("/")
+        self.assertEqual(res.headers.get("X-Content-Type-Options"), "nosniff")
+        self.assertEqual(res.headers.get("X-Frame-Options"), "SAMEORIGIN")
+        big_payload = "x" * (1024 * 1024 + 512)
+        res_413 = self.client.post(
+            "/api/auth/login",
+            data=big_payload,
+            content_type="application/json"
+        )
+        self.assertEqual(res_413.status_code, 413)
+
 if __name__ == "__main__":
     unittest.main()

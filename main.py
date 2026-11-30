@@ -294,7 +294,8 @@ class HealthcareCLI:
         format_table(["Doctor ID", "Name", "Specialization", "Contact"], rows)
 
         ident = input(f"\n{BOLD}Enter Doctor ID or Name to Sign In: {RESET}").strip()
-        auth = self.service.authenticate_user("Doctor", ident)
+        doc_pw = input("Enter Doctor Password (Demo default: password123): ").strip()
+        auth = self.service.authenticate_user("Doctor", ident, doc_pw)
         if not auth["success"]:
             print_error(auth["error"])
             return
@@ -468,7 +469,8 @@ class HealthcareCLI:
 
     def patient_login_flow(self):
         ident = input("\nEnter Patient ID or Email to Sign In: ").strip()
-        auth = self.service.authenticate_user("Patient", ident)
+        pat_pw = input("Enter Patient Password (Demo default: password123): ").strip()
+        auth = self.service.authenticate_user("Patient", ident, pat_pw)
         if not auth["success"]:
             print_error(auth["error"])
             return

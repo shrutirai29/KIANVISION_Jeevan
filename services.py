@@ -4,15 +4,24 @@ import io
 import csv
 from datetime import datetime, date
 from werkzeug.security import generate_password_hash, check_password_hash
-from database import get_connection, DEFAULT_DB_PATH
+from database import get_connection, resolve_db_path
 import validators
 
 DEFAULT_ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "admin@jeevan.health")
 DEFAULT_ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", os.environ.get("HMS_ADMIN_PASSWORD", "admin123"))
 
+def _csv_safe(val) -> str:
+    """Neutralize CSV formula injection by prefixing cells starting with =, +, -, @, tab, or CR."""
+    if val is None:
+        return ""
+    s = str(val)
+    if s and s[0] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + s
+    return s
+
 class HealthcareService:
-    def __init__(self, db_path: str = DEFAULT_DB_PATH):
-        self.db_path = db_path
+    def __init__(self, db_path: str = None):
+        self.db_path = resolve_db_path(db_path)
 
     # =========================================================================
     # NOTIFICATION SERVICE (In-App Notifications)
@@ -109,10 +118,12 @@ class HealthcareService:
             if doctor.get("is_active") == 0:
                 return {"success": False, "error": "Account is inactive. Please contact the hospital administrator."}
 
-            # If password is provided, verify against stored hash or fallback default
-            if password and doctor.get("password_hash"):
-                if not check_password_hash(doctor["password_hash"], password) and password != "password123":
-                    return {"success": False, "error": "Invalid doctor password."}
+            if not password or not str(password).strip():
+                return {"success": False, "error": "Password is required."}
+
+            stored_hash = doctor.get("password_hash") or ""
+            if not stored_hash or not check_password_hash(stored_hash, str(password)):
+                return {"success": False, "error": "Invalid doctor password."}
 
             safe_user = dict(doctor)
             safe_user.pop("password_hash", None)
@@ -138,10 +149,12 @@ class HealthcareService:
             if patient.get("status") == "Inactive":
                 return {"success": False, "error": "Patient account is inactive. Please contact support."}
 
-            # If password is provided, verify against stored hash or fallback default
-            if password and patient.get("password_hash"):
-                if not check_password_hash(patient["password_hash"], password) and password != "password123":
-                    return {"success": False, "error": "Invalid patient password."}
+            if not password or not str(password).strip():
+                return {"success": False, "error": "Password is required."}
+
+            stored_hash = patient.get("password_hash") or ""
+            if not stored_hash or not check_password_hash(stored_hash, str(password)):
+                return {"success": False, "error": "Invalid patient password."}
 
             safe_user = dict(patient)
             safe_user.pop("password_hash", None)
@@ -274,6 +287,16 @@ class HealthcareService:
             cursor.execute("SELECT * FROM patients WHERE id = ?", (patient_id,))
             row = cursor.fetchone()
             return dict(row) if row else None
+
+    def is_patient_assigned_to_doctor(self, patient_id: int, doctor_id: int) -> bool:
+        """Verify whether a patient has at least one appointment with the specified doctor."""
+        with get_connection(self.db_path) as conn:
+            cursor = conn.cursor()
+            cursor.execute(
+                "SELECT 1 FROM appointments WHERE patient_id = ? AND doctor_id = ? LIMIT 1",
+                (int(patient_id), int(doctor_id))
+            )
+            return cursor.fetchone() is not None
 
     def get_patient_by_email(self, email: str):
         with get_connection(self.db_path) as conn:
@@ -1335,11 +1358,11 @@ class HealthcareService:
         ])
         for r in rows:
             writer.writerow([
-                r["id"], r["appointment_date"], r["time_slot"], r["status"],
-                r["patient_id"], r["patient_name"], r["patient_email"], r["patient_phone"],
-                r["doctor_id"], r["doctor_name"], r["specialization"],
-                r["notes"], r["diagnosis"], r["prescription"], r["recommendations"],
-                r["cancellation_reason"], r["created_at"], r["updated_at"]
+                r["id"], _csv_safe(r["appointment_date"]), _csv_safe(r["time_slot"]), _csv_safe(r["status"]),
+                r["patient_id"], _csv_safe(r["patient_name"]), _csv_safe(r["patient_email"]), _csv_safe(r["patient_phone"]),
+                r["doctor_id"], _csv_safe(r["doctor_name"]), _csv_safe(r["specialization"]),
+                _csv_safe(r["notes"]), _csv_safe(r["diagnosis"]), _csv_safe(r["prescription"]), _csv_safe(r["recommendations"]),
+                _csv_safe(r["cancellation_reason"]), _csv_safe(r["created_at"]), _csv_safe(r["updated_at"])
             ])
         return output.getvalue()
 
@@ -1369,8 +1392,8 @@ class HealthcareService:
         ])
         for r in rows:
             writer.writerow([
-                r["id"], r["appointment_id"], r["previous_status"] or "None", r["new_status"],
-                r["changed_by"], r["role"], r["reason"], r["timestamp"],
-                r["patient_name"], r["doctor_name"]
+                r["id"], r["appointment_id"], _csv_safe(r["previous_status"] or "None"), _csv_safe(r["new_status"]),
+                _csv_safe(r["changed_by"]), _csv_safe(r["role"]), _csv_safe(r["reason"]), _csv_safe(r["timestamp"]),
+                _csv_safe(r["patient_name"]), _csv_safe(r["doctor_name"])
             ])
         return output.getvalue()

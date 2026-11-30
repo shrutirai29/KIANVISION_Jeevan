@@ -57,8 +57,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   // Load Initial Doctors
   await loadDoctors();
 
-  // Initialize booking date to today
-  const today = new Date().toISOString().split("T")[0];
+  // Initialize booking date to today (local calendar date)
+  const today = todayStr();
   const bookDateInput = document.getElementById("bookDate");
   if (bookDateInput) {
     bookDateInput.value = today;
@@ -2860,7 +2860,11 @@ function showToast(message, type = "info") {
 }
 
 function todayStr() {
-  return new Date().toISOString().split("T")[0];
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
 }
 
 function formatMonth(dateStr) {

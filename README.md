@@ -96,16 +96,24 @@ Jeevan/
 ### 1. Clone & Install Dependencies
 
 ```bash
-git clone https://github.com/shrutirai29/KIANVISION_health.git
-cd KIANVISION_health
+git clone https://github.com/shrutirai29/KIANVISION_Jeevan.git
+cd KIANVISION_Jeevan
 pip install -r requirements.txt
 ```
 
-### 2. Configure Environment (Optional)
+### 2. Configure Environment & Database
 
-Copy `.env.example` to `.env` and customize `SECRET_KEY`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, or `PORT` as needed.
+Copy `.env.example` to `.env` for local or production configuration:
+- **Development (`FLASK_ENV=development`)**: Uses local defaults and auto-initializes a clean synthetic `healthcare.db` via `init_db()` on first run (or manually via `python database.py`).
+- **Production (`FLASK_ENV=production`)**: Enforces a startup guard that refuses to boot if `SECRET_KEY` is missing/placeholder (`< 16` chars) or `ADMIN_PASSWORD` is missing/default.
 
-### 3. Run the Web Application
+### 3. Demo Credentials (Synthetic Seed Data)
+
+- **Patient**: `alice.smith@example.com` (or Patient ID `1`) / `password123`
+- **Doctor**: `Dr. Sarah Jenkins` (or Doctor ID `1`) / `password123`
+- **Admin**: `admin@jeevan.health` / `admin123` (development default; override via `ADMIN_PASSWORD` in production)
+
+### 4. Run the Web Application
 
 ```bash
 python app.py
@@ -113,11 +121,13 @@ python app.py
 
 Open **http://127.0.0.1:5000** in your browser.
 
-### 4. Run the CLI (Optional)
+### 5. Run the CLI (Optional)
 
 ```bash
 python main.py
 ```
+
+> **Prototype Limitation Note**: Login rate limiting (`5` failed attempts per `5` minutes per IP+identifier) is stored in-memory per process. Multi-worker production deployments should back rate limiting with a shared store such as Redis.
 
 ---
 
@@ -133,5 +143,5 @@ python tests/test_security_audit.py
 
 All 3 test suites verify:
 - **System Tests (`test_system.py`)**: 20 tests covering registration, auth, booking conflicts, rescheduling, cancellation, clinical completion, and immutability.
-- **End-to-End Workflow (`test_e2e.py`)**: 8-step patient registration → booking → doctor queue → consultation completion → patient clinical history retrieval.
-- **Security Audit (`test_security_audit.py`)**: 6 tests covering RBAC isolation, CSRF enforcement, unauthorized access blocking, and audit logging.
+- **End-to-End Workflow (`test_e2e.py`)**: 8-step patient registration → booking → doctor queue → consultation completion → patient clinical history retrieval (with live CSRF tokens).
+- **Security Audit (`test_security_audit.py`)**: 13 tests covering RBAC isolation, CSRF enforcement, password-change & inactive-account checks, CSV formula neutralization, concurrent booking conflict protection, security headers, and payload size limits (`413`).

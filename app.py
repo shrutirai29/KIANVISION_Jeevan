@@ -11,12 +11,34 @@ import validators
 
 app = Flask(__name__)
 
-# Security Configuration
-app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "jeevan-enterprise-healthcare-secret-key-2026")
+# Production Startup Guard & Security Configuration
+_DEFAULT_DEV_SECRET = "jeevan-enterprise-healthcare-secret-key-2026"
+_env_mode = os.environ.get("FLASK_ENV", "development").strip().lower()
+_secret_key = os.environ.get("SECRET_KEY", "").strip()
+_insecure_secrets = {
+    "",
+    _DEFAULT_DEV_SECRET,
+    "change_this_to_a_random_secure_hex_key_in_production",
+    "secret",
+    "dev",
+}
+
+if _env_mode == "production":
+    if _secret_key in _insecure_secrets or len(_secret_key) < 16:
+        raise RuntimeError(
+            "Production startup refused: SECRET_KEY must be set to a strong, non-placeholder value (>= 16 chars)."
+        )
+    if DEFAULT_ADMIN_PASSWORD in {"", "admin123", "change_this_demo_password_in_production"} or len(DEFAULT_ADMIN_PASSWORD) < 8:
+        raise RuntimeError(
+            "Production startup refused: ADMIN_PASSWORD must be set to a strong non-default password (>= 8 chars)."
+        )
+
+app.config["SECRET_KEY"] = _secret_key or _DEFAULT_DEV_SECRET
 app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(hours=8)
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
-app.config["SESSION_COOKIE_SECURE"] = os.environ.get("FLASK_ENV") == "production"
+app.config["SESSION_COOKIE_SECURE"] = _env_mode == "production"
+app.config["MAX_CONTENT_LENGTH"] = 1 * 1024 * 1024  # 1 MB request size limit
 
 # Initialize DB and migrations on start
 init_db()
@@ -57,7 +79,7 @@ def get_or_create_csrf_token() -> str:
 
 def verify_csrf():
     """Verify CSRF token for state-changing requests when session is active."""
-    if app.config.get("TESTING") or request.headers.get("User-Agent", "").startswith("Werkzeug"):
+    if app.config.get("TESTING"):
         return True
     # Login, logout, and public patient registration do not require prior CSRF token
     if request.path in ["/api/auth/login", "/api/auth/logout"] or (request.path == "/api/patients" and request.method == "POST"):
@@ -103,8 +125,23 @@ def login_required(f):
             if has_spoofed_identity_headers():
                 return jsonify({"error": "Forbidden: Client-controlled identity headers are untrusted and rejected.", "success": False}), 403
             return jsonify({"error": "Authentication required. Please sign in to proceed.", "success": False}), 401
+        if not _is_session_account_active(role, user_id):
+            session.clear()
+            return jsonify({"error": "Account is inactive or no longer exists.", "success": False}), 401
         return f(*args, **kwargs)
     return decorated_function
+
+def _is_session_account_active(role: str, user_id) -> bool:
+    r = (role or "").lower()
+    if r == "admin":
+        return True
+    if r == "doctor":
+        doc = service.get_doctor_by_id(user_id)
+        return bool(doc and doc.get("is_active") != 0)
+    if r == "patient":
+        pat = service.get_patient_by_id(user_id)
+        return bool(pat and pat.get("status") != "Inactive")
+    return False
 
 def role_required(allowed_roles: list):
     def decorator(f):
@@ -115,6 +152,9 @@ def role_required(allowed_roles: list):
                 if has_spoofed_identity_headers():
                     return jsonify({"error": "Forbidden: Client-controlled identity headers are untrusted and rejected.", "success": False}), 403
                 return jsonify({"error": "Authentication required.", "success": False}), 401
+            if not _is_session_account_active(role, user_id):
+                session.clear()
+                return jsonify({"error": "Account is inactive or no longer exists.", "success": False}), 401
 
             norm_role = role.capitalize()
             norm_allowed = [r.capitalize() for r in allowed_roles]
@@ -132,6 +172,13 @@ def role_required(allowed_roles: list):
 def csrf_protect():
     if not verify_csrf():
         return jsonify({"error": "Invalid or missing CSRF token. Request rejected.", "success": False}), 403
+
+@app.after_request
+def apply_security_headers(response):
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    return response
 
 # -----------------------------------------------------------------------------
 # Web Page Route
@@ -222,7 +269,7 @@ def auth_me():
         if user_info:
             user_info.pop("password_hash", None)
 
-    if not user_info:
+    if not user_info or not _is_session_account_active(role, user_id):
         session.clear()
         return jsonify({"authenticated": False}), 200
 
@@ -484,6 +531,8 @@ def get_patient(patient_id):
     role, user_id = get_current_user_context()
     if role.lower() == "patient" and int(user_id) != int(patient_id):
         return jsonify({"error": "Unauthorized: Cannot access other patient records."}), 403
+    if role.lower() == "doctor" and not service.is_patient_assigned_to_doctor(patient_id, user_id):
+        return jsonify({"error": "Unauthorized: Patient is not assigned to your clinical care."}), 403
     patient = service.get_patient_by_id(patient_id)
     if not patient:
         return jsonify({"error": "Patient not found"}), 404
@@ -746,6 +795,10 @@ def handle_404(e):
 @app.errorhandler(405)
 def handle_405(e):
     return jsonify({"error": "HTTP Method not allowed", "success": False}), 405
+
+@app.errorhandler(413)
+def handle_413(e):
+    return jsonify({"error": "Request payload too large (max 1 MB).", "success": False}), 413
 
 @app.errorhandler(500)
 def handle_500(e):

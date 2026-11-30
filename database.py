@@ -3,12 +3,23 @@ import os
 from datetime import datetime, date
 from werkzeug.security import generate_password_hash
 
-DEFAULT_DB_PATH = os.path.join(os.path.dirname(__file__), "healthcare.db")
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-def get_connection(db_path: str = DEFAULT_DB_PATH):
-    conn = sqlite3.connect(db_path, timeout=10.0)
+def resolve_db_path(raw_path: str = None) -> str:
+    env_path = raw_path or os.environ.get("DATABASE_PATH", "healthcare.db")
+    if env_path == ":memory:" or os.path.isabs(env_path):
+        return env_path
+    return os.path.join(BASE_DIR, env_path)
+
+DEFAULT_DB_PATH = resolve_db_path()
+
+def get_connection(db_path: str = None):
+    target_path = resolve_db_path(db_path) if db_path else resolve_db_path()
+    conn = sqlite3.connect(target_path, timeout=10.0)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON;")
+    if target_path != ":memory:":
+        conn.execute("PRAGMA journal_mode = WAL;")
     return conn
 
 def migrate_db(conn):
@@ -83,6 +94,14 @@ def migrate_db(conn):
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_appts_doc_slot ON appointments(doctor_id, appointment_date, time_slot);")
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_appts_pat_slot ON appointments(patient_id, appointment_date, time_slot);")
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_notif_recipient ON notifications(recipient_role, recipient_id, is_read);")
+    try:
+        cursor.execute("""
+            CREATE UNIQUE INDEX IF NOT EXISTS uq_active_doctor_slot
+            ON appointments(doctor_id, appointment_date, time_slot)
+            WHERE status != 'Cancelled';
+        """)
+    except sqlite3.IntegrityError:
+        pass
 
     # Populate default passwords if empty for existing demo records
     default_hash = generate_password_hash("password123")
@@ -195,12 +214,12 @@ def seed_sample_data(conn):
 
     if cursor.fetchone()["count"] == 0:
         sample_doctors = [
-            ("Dr. Sarah Jenkins", "Cardiology", 14, "+1-555-0101", default_pw_hash, "MD, FACC, Harvard Medical", "Board-certified cardiologist specializing in preventive cardiology and coronary artery disease management.", "American Board of Internal Medicine - Cardiology", 1, "09:00 AM", "05:00 PM"),
-            ("Dr. Rajesh Sharma", "Neurology", 18, "+1-555-0102", default_pw_hash, "MD, DM (Neuro), Johns Hopkins", "Senior neurologist with deep expertise in neurodegenerative conditions, migraines, and cognitive disorders.", "American Board of Psychiatry and Neurology", 1, "09:00 AM", "05:00 PM"),
-            ("Dr. Emily Chen", "Pediatrics", 9, "+1-555-0103", default_pw_hash, "MD, FAAP, Stanford University", "Compassionate pediatrician committed to whole-child wellness, developmental milestones, and preventive pediatric health.", "American Board of Pediatrics", 1, "09:00 AM", "05:00 PM"),
-            ("Dr. Michael Adams", "Dermatology", 12, "+1-555-0104", default_pw_hash, "MD, FAAD, Columbia University", "Specialist in medical dermatology, psoriasis management, and clinical skin oncological screenings.", "American Board of Dermatology", 1, "09:00 AM", "05:00 PM"),
-            ("Dr. Priya Patel", "General Medicine", 10, "+1-555-0105", default_pw_hash, "MD, University of Pennsylvania", "Primary care physician focusing on holistic internal medicine, metabolic health, and routine physicals.", "American Board of Internal Medicine", 1, "09:00 AM", "05:00 PM"),
-            ("Dr. Robert Taylor", "Orthopedics", 16, "+1-555-0106", default_pw_hash, "MD, FAAOS, Mayo Clinic", "Orthopedic surgeon specializing in sports injuries, joint preservation, and musculoskeletal rehabilitation.", "American Board of Orthopaedic Surgery", 1, "09:00 AM", "05:00 PM")
+            ("Dr. Sarah Jenkins", "Cardiology", 14, "+1-555-010-0001", default_pw_hash, "MD, FACC, Harvard Medical", "Board-certified cardiologist specializing in preventive cardiology and coronary artery disease management.", "American Board of Internal Medicine - Cardiology", 1, "09:00 AM", "05:00 PM"),
+            ("Dr. Rajesh Sharma", "Neurology", 18, "+1-555-010-0002", default_pw_hash, "MD, DM (Neuro), Johns Hopkins", "Senior neurologist with deep expertise in neurodegenerative conditions, migraines, and cognitive disorders.", "American Board of Psychiatry and Neurology", 1, "09:00 AM", "05:00 PM"),
+            ("Dr. Emily Chen", "Pediatrics", 9, "+1-555-010-0003", default_pw_hash, "MD, FAAP, Stanford University", "Compassionate pediatrician committed to whole-child wellness, developmental milestones, and preventive pediatric health.", "American Board of Pediatrics", 1, "09:00 AM", "05:00 PM"),
+            ("Dr. Michael Adams", "Dermatology", 12, "+1-555-010-0004", default_pw_hash, "MD, FAAD, Columbia University", "Specialist in medical dermatology, psoriasis management, and clinical skin oncological screenings.", "American Board of Dermatology", 1, "09:00 AM", "05:00 PM"),
+            ("Dr. Priya Patel", "General Medicine", 10, "+1-555-010-0005", default_pw_hash, "MD, University of Pennsylvania", "Primary care physician focusing on holistic internal medicine, metabolic health, and routine physicals.", "American Board of Internal Medicine", 1, "09:00 AM", "05:00 PM"),
+            ("Dr. Robert Taylor", "Orthopedics", 16, "+1-555-010-0006", default_pw_hash, "MD, FAAOS, Mayo Clinic", "Orthopedic surgeon specializing in sports injuries, joint preservation, and musculoskeletal rehabilitation.", "American Board of Orthopaedic Surgery", 1, "09:00 AM", "05:00 PM")
         ]
         cursor.executemany("""
             INSERT INTO doctors (name, specialization, experience, contact, password_hash, qualifications, bio, certifications, is_active, working_hours_start, working_hours_end, created_at)
