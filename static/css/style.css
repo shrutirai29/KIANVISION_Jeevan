@@ -4780,7 +4780,8 @@ body.role-doctor .doctor-skeleton {
 }
 
 /* ==========================================================================
-   KIANVISION HEALTH LOGIN PAGE — CENTERED TWO-SECTION FROSTED SHELL
+   KIANVISION HEALTH LOGIN PAGE — RESTRAINED EDITORIAL PRODUCT DESIGN
+   (Warm Off-White/Lilac, Muted Plum, Clean Typography, Zero Glassmorphism)
    ========================================================================== */
 
 #authLayout.auth-page-layout {
@@ -4790,369 +4791,425 @@ body.role-doctor .doctor-skeleton {
   width: 100%;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: space-between;
   align-items: center;
-  gap: 0.9rem;
-  padding: 1.25rem 1.5rem 1rem;
-  background-color: #F6F1F6;
-  background-image: url('/static/img/login-bg.jpg');
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  font-family: 'DM Sans', 'Inter', sans-serif;
+  padding: 1.5rem 2.75rem 1.15rem;
+  background-color: #FAF7FA;
+  background-image: none;
+  font-family: 'Inter', 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   box-sizing: border-box;
+  overflow-x: hidden;
 }
 
-@media (min-width: 960px) and (min-height: 740px) {
+@media (min-width: 960px) and (min-height: 700px) {
   #authLayout.auth-page-layout {
     height: 100vh;
     overflow: hidden;
   }
 }
 
-/* Main Centered Frosted Container */
-.auth-center-shell {
-  width: min(1000px, 90vw);
-  min-height: 620px;
-  border-radius: 30px;
-  display: grid;
-  grid-template-columns: 48% 52%;
-  background: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(255, 255, 255, 0.82);
-  box-shadow: 0 30px 90px rgba(55, 35, 60, 0.18);
-  overflow: hidden;
+.auth-editorial-curves {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
 }
 
-/* LEFT SECTION (~48%): Healthcare Branding, Features & Illustration */
-.auth-shell-left {
+/* Minimal Top Header */
+.auth-editorial-header {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 1200px;
   display: flex;
-  flex-direction: column;
+  align-items: center;
   justify-content: space-between;
-  padding: 2.15rem 2.1rem 0;
-  background: linear-gradient(165deg, rgba(247, 240, 249, 0.90) 0%, rgba(235, 224, 240, 0.80) 100%);
-  border-right: 1px solid rgba(74, 48, 79, 0.08);
+  gap: 1rem;
 }
 
-.auth-shell-brand {
+.aeh-brand {
   display: flex;
   align-items: center;
   gap: 0.65rem;
-  margin-bottom: 1.2rem;
 }
 
-.auth-shell-logo {
+.aeh-mark {
   width: 34px;
   height: 34px;
-  border-radius: 10px;
+  border-radius: 9px;
   background: #4A304F;
   color: #FFFFFF;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.95rem;
+  font-size: 0.92rem;
 }
 
-.auth-shell-brand-text {
-  font-size: 0.95rem;
-  font-weight: 800;
-  letter-spacing: -0.01em;
+.aeh-name {
+  font-family: 'Plus Jakarta Sans', 'DM Sans', sans-serif;
+  font-size: 0.96rem;
+  font-weight: 700;
   color: #29232A;
+  letter-spacing: -0.01em;
 }
 
-.auth-shell-brand-text span {
+.aeh-name span {
   color: #6A4A70;
   font-weight: 600;
 }
 
-.auth-shell-headline {
-  font-family: 'DM Serif Display', Georgia, serif;
-  font-size: clamp(1.95rem, 2.5vw, 2.35rem);
-  font-weight: 600;
-  line-height: 1.07;
-  color: #4A304F;
-  margin: 0 0 0.75rem;
-  letter-spacing: -0.015em;
-}
-
-.auth-headline-rule {
-  width: 44px;
-  height: 3px;
-  border-radius: 3px;
-  background: #9B83A8;
-  margin-bottom: 0.75rem;
-}
-
-.auth-shell-lead {
-  font-size: 0.86rem;
-  line-height: 1.5;
-  color: #756C75;
-  margin: 0 0 1.25rem;
-}
-
-.auth-shell-features {
-  list-style: none;
-  padding: 0;
-  margin: 0;
+.aeh-cta {
   display: flex;
-  flex-direction: column;
-  gap: 0.85rem;
-}
-
-.auth-shell-features li {
-  display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 0.75rem;
 }
 
-.asf-icon {
-  width: 34px;
-  height: 34px;
-  min-width: 34px;
-  border-radius: 10px;
-  background: #E9E1EC;
-  border: 1px solid rgba(155, 131, 168, 0.35);
-  color: #4A304F;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.9rem;
+.aeh-prompt {
+  font-size: 0.84rem;
+  color: #756C75;
 }
 
-.auth-shell-features strong {
-  display: block;
-  font-size: 0.84rem;
+.aeh-link-btn {
+  background: #FFFFFF;
+  border: 1px solid #DDD3E1;
+  color: #4A304F;
+  font-family: inherit;
+  font-size: 0.83rem;
+  font-weight: 600;
+  padding: 0.45rem 0.95rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.aeh-link-btn:hover {
+  background: #F6F1F6;
+  border-color: #9B83A8;
+}
+
+/* Main Two-Zone Editorial Composition */
+.auth-editorial-main {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 1200px;
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 430px);
+  gap: 3.5rem;
+  align-items: center;
+  padding: 1rem 0;
+}
+
+/* Left Editorial Zone */
+.auth-editorial-left {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.5rem;
+  min-width: 0;
+}
+
+.ael-eyebrow {
+  display: inline-block;
+  font-size: 0.72rem;
   font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #6A4A70;
+  margin-bottom: 0.65rem;
+}
+
+.ael-headline {
+  font-family: 'Plus Jakarta Sans', 'DM Sans', sans-serif;
+  font-size: clamp(2.35rem, 3.8vw, 3.5rem);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.028em;
+  color: #29232A;
+  margin: 0 0 0.9rem;
+}
+
+.ael-headline span {
+  color: #4A304F;
+}
+
+.ael-lead {
+  font-size: 0.98rem;
+  line-height: 1.55;
+  color: #756C75;
+  max-width: 450px;
+  margin: 0 0 1.45rem;
+}
+
+/* Understated Horizontal Information Strip (No Card Boxes) */
+.ael-info-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.15rem;
+  padding-top: 1.15rem;
+  border-top: 1px solid #E4DDE5;
+  max-width: 560px;
+}
+
+.ael-info-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.ael-info-item i {
+  color: #6A4A70;
+  font-size: 0.88rem;
+  margin-top: 0.15rem;
+}
+
+.ael-info-item strong {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 600;
   color: #29232A;
   margin-bottom: 1px;
 }
 
-.auth-shell-features span {
+.ael-info-item span {
   display: block;
-  font-size: 0.77rem;
+  font-size: 0.74rem;
   color: #756C75;
-  line-height: 1.38;
+  line-height: 1.35;
 }
 
-.auth-shell-illustration {
-  display: flex;
-  justify-content: center;
-  align-items: flex-end;
-  margin-top: 0.75rem;
+.ael-illustration-wrap {
+  padding-top: 0.25rem;
 }
 
 .auth-illustration-img {
-  width: 245px;
-  max-width: 62%;
+  width: 220px;
+  max-width: 100%;
   height: auto;
   display: block;
-  filter: drop-shadow(0 12px 24px rgba(55, 35, 60, 0.12));
+  filter: drop-shadow(0 10px 20px rgba(53, 34, 56, 0.08));
   user-select: none;
 }
 
-/* RIGHT SECTION (~52%): Segmented Role Selector & Login Form */
-.auth-shell-right {
-  background: rgba(255, 255, 255, 0.94);
-  padding: 1.85rem 2.2rem 1.7rem;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-
-.auth-shell-right .auth-role-tabs {
-  background: #F3EFF4;
+/* Right Integrated Login Card */
+.auth-editorial-card {
+  background: #FFFFFF;
   border: 1px solid #E4DDE5;
-  border-radius: 14px;
-  padding: 4px;
-  margin-bottom: 1.15rem;
+  border-radius: 20px;
+  box-shadow: 0 12px 36px rgba(53, 34, 56, 0.06);
+  padding: 1.75rem 1.9rem 1.5rem;
+  width: 100%;
+  box-sizing: border-box;
 }
 
-.auth-shell-right .auth-tab-btn {
+.aec-header {
+  margin-bottom: 1rem;
+}
+
+.aec-logo {
+  width: 36px;
+  height: 36px;
   border-radius: 10px;
-  padding: 0.52rem 0.45rem;
+  background: #F3EDF5;
+  color: #4A304F;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
+  margin-bottom: 0.65rem;
+}
+
+.aec-title {
+  font-family: 'Plus Jakarta Sans', 'DM Sans', sans-serif;
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #29232A;
+  margin: 0 0 0.2rem;
+}
+
+.aec-subtitle {
   font-size: 0.84rem;
+  color: #756C75;
+  margin: 0;
+}
+
+/* Compact Segmented Role Selector */
+.auth-editorial-card .auth-role-tabs {
+  background: #F6F1F6;
+  border: 1px solid #E4DDE5;
+  border-radius: 11px;
+  padding: 3px;
+  margin-bottom: 1rem;
+}
+
+.auth-editorial-card .auth-tab-btn {
+  border-radius: 8px;
+  padding: 0.45rem 0.4rem;
+  font-size: 0.82rem;
   font-weight: 600;
   color: #756C75;
   background: transparent;
 }
 
-.auth-shell-right .auth-tab-btn.active {
+.auth-editorial-card .auth-tab-btn.active {
   background: #4A304F;
   color: #FFFFFF;
   border-color: #4A304F;
-  box-shadow: 0 4px 12px rgba(74, 48, 79, 0.22);
 }
 
-.auth-shell-right .auth-role-card {
+.auth-editorial-card .auth-role-card {
   padding: 0;
 }
 
-.auth-shell-right .auth-card-heading {
-  margin-bottom: 0.95rem;
-}
-
-.auth-shell-right .auth-card-heading h2 {
-  font-family: 'DM Serif Display', Georgia, serif;
-  font-size: 1.85rem;
-  font-weight: 600;
-  color: #29232A;
-  margin: 0 0 0.22rem;
-  line-height: 1.15;
-}
-
-.auth-shell-right .auth-card-heading p {
-  font-size: 0.84rem;
-  color: #756C75;
-  margin: 0;
-  line-height: 1.4;
-}
-
-.auth-shell-right .auth-form .form-group {
+.auth-editorial-card .auth-form .form-group {
   margin-bottom: 0.78rem;
 }
 
-.auth-shell-right .auth-form label {
+.auth-editorial-card .auth-form label {
   font-size: 0.78rem;
   font-weight: 600;
   color: #29232A;
   margin-bottom: 0.28rem;
 }
 
-.auth-shell-right .auth-form .form-control {
-  height: 46px;
-  border-radius: 12px;
+.auth-editorial-card .auth-form .form-control {
+  height: 44px;
+  background: #FFFFFF;
   border: 1px solid #DDD3E1;
-  background: rgba(255, 255, 255, 0.75);
-  padding: 0.55rem 0.85rem 0.55rem 2.35rem;
-  font-size: 0.88rem;
+  border-radius: 12px;
+  padding: 0.5rem 0.85rem 0.5rem 2.35rem;
+  font-size: 0.87rem;
 }
 
-.auth-shell-right .auth-form .password-input-wrap .form-control {
+.auth-editorial-card .auth-form .password-input-wrap .form-control {
   padding-right: 2.65rem;
 }
 
-.auth-shell-right .auth-form .form-control:focus {
-  background: #FFFFFF;
+.auth-editorial-card .auth-form .form-control:focus {
   border-color: #4A304F;
-  box-shadow: 0 0 0 3px rgba(74, 48, 79, 0.12);
+  box-shadow: 0 0 0 3px rgba(74, 48, 79, 0.10);
 }
 
-.auth-shell-right .auth-form-actions {
+.auth-editorial-card .auth-form-actions {
   margin-top: 0.85rem;
-  gap: 0.45rem;
+  gap: 0.5rem;
 }
 
 .btn-auth-primary {
-  height: 46px;
+  height: 44px;
   background: #4A304F;
   color: #FFFFFF;
   border: none;
   border-radius: 12px;
-  font-family: 'DM Sans', sans-serif;
+  font-family: inherit;
   font-size: 0.9rem;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  transition: background-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+  transition: background-color 0.16s ease, transform 0.16s ease;
 }
 
 .btn-auth-primary:hover {
   background: #352238;
   transform: translateY(-1px);
-  box-shadow: 0 8px 20px rgba(53, 34, 56, 0.2);
 }
 
-.btn-auth-outline {
-  height: 44px;
-  background: #FFFFFF;
+.aec-secondary-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  color: #756C75;
+  margin-top: 0.25rem;
+}
+
+.aec-link-btn {
+  background: transparent;
+  border: none;
+  padding: 0;
   color: #4A304F;
-  border: 1px solid #DDD3E1;
-  border-radius: 12px;
-  font-family: 'DM Sans', sans-serif;
-  font-size: 0.86rem;
+  font-family: inherit;
+  font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
-  display: inline-flex;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.aec-link-btn:hover {
+  color: #352238;
+}
+
+/* Understated Demo Access Utility Section */
+.auth-editorial-card .auth-demo-section {
+  margin-top: 0.95rem;
+  padding: 0.75rem 0 0;
+  background: transparent;
+  border: none;
+  border-top: 1px solid #EFEAEF;
+  border-radius: 0;
+}
+
+.auth-editorial-card .demo-section-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0.01em;
+  color: #756C75;
+  margin-bottom: 0.45rem;
+}
+
+.auth-editorial-card .chip-btn {
+  background: #FAF7FA;
+  border: 1px solid #E4DDE5;
+  color: #4A304F;
+  font-size: 0.74rem;
+  font-weight: 500;
+  padding: 0.3rem 0.65rem;
+}
+
+.auth-editorial-card .chip-btn:hover {
+  background: #F3EDF5;
+  border-color: #9B83A8;
+}
+
+/* Subtle Footer */
+#authLayout .auth-minimal-footer {
+  position: relative;
+  z-index: 2;
+  display: flex;
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
-  transition: background-color 0.16s ease, border-color 0.16s ease;
-}
-
-.btn-auth-outline:hover {
-  background: #F6F1F6;
-  border-color: #9B83A8;
-}
-
-/* Compact Quick Demo Access */
-.auth-shell-right .auth-demo-section {
-  margin-top: 0.9rem;
-  padding: 0.72rem 0.9rem;
-  background: rgba(246, 241, 246, 0.75);
-  border: 1px solid #E4DDE5;
-  border-radius: 14px;
-}
-
-.auth-shell-right .demo-section-label {
-  font-size: 0.68rem;
-  letter-spacing: 0.08em;
-  color: #4A304F;
-  margin-bottom: 0.42rem;
-}
-
-.auth-shell-right .chip-btn {
-  background: #FFFFFF;
-  border: 1px solid #DDD3E1;
-  color: #29232A;
-  font-size: 0.75rem;
-  font-weight: 600;
-  padding: 0.34rem 0.7rem;
-}
-
-.auth-shell-right .chip-btn:hover {
-  background: #E9E1EC;
-  border-color: #9B83A8;
-  color: #4A304F;
-}
-
-/* Subtle Footer Below Container */
-#authLayout .auth-minimal-footer {
-  text-align: center;
   font-size: 0.74rem;
   color: #756C75;
-  line-height: 1.4;
-}
-
-#authLayout .auth-minimal-footer p {
-  margin: 0 0 0.15rem;
-}
-
-#authLayout .auth-footer-links {
-  font-size: 0.72rem;
-  color: #6A4A70;
 }
 
 /* Tablet (1024x768) */
 @media (max-width: 1080px) {
-  .auth-center-shell {
-    width: min(940px, 94vw);
-    min-height: 580px;
+  #authLayout.auth-page-layout {
+    padding: 1.25rem 2rem 1rem;
   }
 
-  .auth-shell-left {
-    padding: 1.65rem 1.5rem 0;
+  .auth-editorial-main {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
+    gap: 2.25rem;
   }
 
-  .auth-shell-right {
-    padding: 1.5rem 1.6rem;
+  .ael-headline {
+    font-size: 2.35rem;
+  }
+
+  .ael-info-strip {
+    grid-template-columns: 1fr;
+    gap: 0.55rem;
   }
 
   .auth-illustration-img {
-    width: 210px;
+    width: 175px;
   }
 }
 
@@ -5162,60 +5219,47 @@ body.role-doctor .doctor-skeleton {
     height: auto;
     min-height: 100vh;
     overflow-y: auto;
-    padding: 1rem 0.85rem 1.25rem;
+    padding: 1rem 1rem 1.25rem;
   }
 
-  .auth-center-shell {
-    width: 100%;
-    max-width: 440px;
-    min-height: auto;
-    grid-template-columns: 1fr;
-    border-radius: 24px;
+  .auth-editorial-header {
+    margin-bottom: 0.75rem;
   }
 
-  .auth-shell-left {
-    padding: 1.35rem 1.25rem 0.25rem;
-    border-right: none;
-    border-bottom: 1px solid rgba(74, 48, 79, 0.08);
-    text-align: center;
-    align-items: center;
-  }
-
-  .auth-shell-brand {
-    justify-content: center;
-    margin-bottom: 0.6rem;
-  }
-
-  .auth-shell-headline {
-    font-size: 1.55rem;
-    margin-bottom: 0.45rem;
-  }
-
-  .auth-headline-rule,
-  .auth-shell-features {
+  .aeh-prompt {
     display: none;
   }
 
-  .auth-shell-lead {
-    font-size: 0.82rem;
-    margin-bottom: 0.65rem;
+  .auth-editorial-main {
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+    padding: 0.25rem 0 0.75rem;
   }
 
-  .auth-shell-illustration {
-    margin-top: 0.25rem;
+  .auth-editorial-left {
+    gap: 0.85rem;
+  }
+
+  .ael-headline {
+    font-size: 1.95rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .ael-lead {
+    font-size: 0.88rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .ael-info-strip {
+    display: none;
   }
 
   .auth-illustration-img {
-    width: 155px;
-    max-width: 155px;
+    width: 150px;
   }
 
-  .auth-shell-right {
-    padding: 1.25rem 1.15rem;
-  }
-
-  .auth-shell-right .auth-card-heading h2 {
-    font-size: 1.55rem;
+  .auth-editorial-card {
+    padding: 1.35rem 1.15rem 1.2rem;
   }
 }
 

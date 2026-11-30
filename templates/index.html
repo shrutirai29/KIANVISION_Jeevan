@@ -30,63 +30,81 @@
   <div id="toastContainer" class="toast-container"></div>
 
   <!-- ===================================================================== -->
-  <!-- STANDALONE AUTHENTICATION PAGE (CENTERED TWO-SECTION FROSTED SHELL)    -->
+  <!-- STANDALONE AUTHENTICATION PAGE (EDITORIAL HEALTHCARE WORKSPACE)       -->
   <!-- ===================================================================== -->
   <div id="authLayout" class="auth-page-layout">
-    <main class="auth-center-shell" aria-label="Authentication">
-      <!-- LEFT SECTION (~48%): Healthcare Branding, Features & Illustration -->
-      <aside class="auth-shell-left">
-        <div class="auth-shell-left-top">
-          <div class="auth-shell-brand">
-            <div class="auth-shell-logo" aria-hidden="true">
-              <i class="fa-solid fa-heart-pulse"></i>
+    <!-- Subtle Organic Background Curves (Almost Invisible) -->
+    <svg class="auth-editorial-curves" viewBox="0 0 1440 900" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M-60 220C260 150 520 300 880 210C1180 135 1340 215 1500 175" stroke="#9B83A8" stroke-width="1.2" stroke-opacity="0.16"/>
+      <path d="M-60 710C300 620 560 770 920 680C1220 605 1350 660 1500 630" stroke="#C99B4A" stroke-width="1" stroke-opacity="0.18"/>
+      <path d="M0 840C380 760 760 880 1440 780L1440 900L0 900Z" fill="#EFE7F1" fill-opacity="0.45"/>
+    </svg>
+
+    <!-- Minimal Top Header -->
+    <header class="auth-editorial-header">
+      <div class="aeh-brand">
+        <span class="aeh-mark" aria-hidden="true"><i class="fa-solid fa-heart-pulse"></i></span>
+        <span class="aeh-name">KIANVISION <span>HEALTH</span></span>
+      </div>
+      <div class="aeh-cta">
+        <span class="aeh-prompt">New to KIANVISION HEALTH?</span>
+        <button type="button" class="aeh-link-btn" onclick="openModal('registerPatientModal')">Create Account</button>
+      </div>
+    </header>
+
+    <!-- Main Two-Zone Editorial Composition -->
+    <main class="auth-editorial-main">
+      <!-- Left Editorial Zone -->
+      <section class="auth-editorial-left" aria-label="Platform overview">
+        <div class="ael-copy">
+          <span class="ael-eyebrow">KIANVISION HEALTH</span>
+          <h1 class="ael-headline">Care, connected.<br><span>Healthcare, simplified.</span></h1>
+          <p class="ael-lead">Manage appointments, consultations, and clinical records through one secure healthcare workspace.</p>
+
+          <!-- Understated Horizontal Information Strip -->
+          <div class="ael-info-strip">
+            <div class="ael-info-item">
+              <i class="fa-regular fa-calendar-check" aria-hidden="true"></i>
+              <div>
+                <strong>Secure appointments</strong>
+                <span>Conflict-safe scheduling</span>
+              </div>
             </div>
-            <span class="auth-shell-brand-text">KIANVISION <span>HEALTH</span></span>
+            <div class="ael-info-item">
+              <i class="fa-solid fa-notes-medical" aria-hidden="true"></i>
+              <div>
+                <strong>Clinical records</strong>
+                <span>Structured patient history</span>
+              </div>
+            </div>
+            <div class="ael-info-item">
+              <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+              <div>
+                <strong>Role-based access</strong>
+                <span>Protected healthcare workflows</span>
+              </div>
+            </div>
           </div>
-
-          <h1 class="auth-shell-headline">Calm, intelligent care coordination for modern clinics.</h1>
-          <div class="auth-headline-rule" aria-hidden="true"></div>
-          <p class="auth-shell-lead">
-            A unified digital healthcare platform connecting patients, physicians, and hospital operations with encrypted precision.
-          </p>
-
-          <ul class="auth-shell-features">
-            <li>
-              <span class="asf-icon" aria-hidden="true"><i class="fa-regular fa-calendar-check"></i></span>
-              <div>
-                <strong>Real-Time Slot Precision</strong>
-                <span>Atomic booking conflict protection across schedules.</span>
-              </div>
-            </li>
-            <li>
-              <span class="asf-icon" aria-hidden="true"><i class="fa-solid fa-notes-medical"></i></span>
-              <div>
-                <strong>Immutable Clinical Records</strong>
-                <span>Structured diagnosis, prescriptions, and follow-up guidance.</span>
-              </div>
-            </li>
-            <li>
-              <span class="asf-icon" aria-hidden="true"><i class="fa-solid fa-shield-halved"></i></span>
-              <div>
-                <strong>HIPAA-Grade Governance</strong>
-                <span>Role-isolated portals with append-only operational audit trails.</span>
-              </div>
-            </li>
-          </ul>
         </div>
 
-        <div class="auth-shell-illustration">
+        <div class="ael-illustration-wrap">
           <img
             src="/static/img/login-illustration.png"
-            alt="Plum healthcare reference books, stethoscope, and botanical plant"
+            alt="Healthcare reference books, stethoscope, and botanical plant"
             class="auth-illustration-img"
           >
         </div>
-      </aside>
+      </section>
 
-      <!-- RIGHT SECTION (~52%): Segmented Role Selector & Login Form -->
-      <section class="auth-shell-right" aria-label="Sign in form">
-        <!-- Role Selector Tabs -->
+      <!-- Right Integrated Login Card -->
+      <section class="auth-editorial-card" aria-label="Sign in">
+        <div class="aec-header">
+          <div class="aec-logo" aria-hidden="true"><i class="fa-solid fa-heart-pulse"></i></div>
+          <h2 class="aec-title">Welcome back</h2>
+          <p class="aec-subtitle">Sign in to your KIANVISION HEALTH workspace.</p>
+        </div>
+
+        <!-- Compact Role Selector -->
         <div class="auth-role-tabs" role="tablist" aria-label="Sign-in role selection">
           <button type="button" class="auth-tab-btn active" id="authTabPatient" onclick="switchAuthRole('patient')" role="tab" aria-selected="true" aria-controls="authCardPatient">
             <i class="fa-solid fa-hospital-user"></i> <span>Patient</span>
@@ -101,10 +119,6 @@
 
         <!-- 1. Patient Auth Card -->
         <div class="auth-role-card" id="authCardPatient" role="tabpanel" aria-labelledby="authTabPatient">
-          <div class="auth-card-heading">
-            <h2>Patient Sign In</h2>
-            <p>Access your medical appointments, prescriptions, and clinical history.</p>
-          </div>
           <form id="patientAuthForm" onsubmit="handlePatientAuthSubmit(event)" class="auth-form" novalidate>
             <div class="form-group">
               <label for="patientLoginIdent">Registered Email or Patient ID</label>
@@ -124,29 +138,22 @@
               </div>
             </div>
             <div class="auth-form-actions">
-              <button type="submit" class="btn btn-auth-primary btn-block">
-                <i class="fa-solid fa-arrow-right-to-bracket"></i> Sign In to Patient Portal
-              </button>
-              <div class="auth-divider"><span>OR</span></div>
-              <button type="button" class="btn btn-auth-outline btn-block" onclick="openModal('registerPatientModal')">
-                <i class="fa-solid fa-user-plus"></i> Create Patient Account
-              </button>
+              <button type="submit" class="btn btn-auth-primary btn-block">Sign In</button>
+              <div class="aec-secondary-row">
+                <span>New to KIANVISION HEALTH?</span>
+                <button type="button" class="aec-link-btn" onclick="openModal('registerPatientModal')">Create a Patient Account</button>
+              </div>
             </div>
           </form>
 
-          <!-- Compact Quick Demo Access -->
           <div class="auth-demo-section">
-            <div class="demo-section-label"><i class="fa-solid fa-flask-vial"></i> QUICK DEMO ACCESS</div>
+            <div class="demo-section-label">Quick Demo Access</div>
             <div id="patientQuickSelect" class="demo-chip-group"></div>
           </div>
         </div>
 
         <!-- 2. Doctor Auth Card -->
         <div class="auth-role-card" id="authCardDoctor" role="tabpanel" aria-labelledby="authTabDoctor" style="display:none;">
-          <div class="auth-card-heading">
-            <h2>Doctor Sign In</h2>
-            <p>Manage your daily patient queue, conduct consultations, and issue clinical records.</p>
-          </div>
           <form id="doctorAuthForm" onsubmit="handleDoctorAuthSubmit(event)" class="auth-form" novalidate>
             <div class="form-group">
               <label for="doctorLoginIdent">Doctor ID or Full Name</label>
@@ -166,25 +173,18 @@
               </div>
             </div>
             <div class="auth-form-actions">
-              <button type="submit" class="btn btn-auth-primary btn-block">
-                <i class="fa-solid fa-arrow-right-to-bracket"></i> Sign In to Doctor Portal
-              </button>
+              <button type="submit" class="btn btn-auth-primary btn-block">Sign In</button>
             </div>
           </form>
 
-          <!-- Compact Quick Demo Access -->
           <div class="auth-demo-section">
-            <div class="demo-section-label"><i class="fa-solid fa-flask-vial"></i> QUICK DEMO ACCESS</div>
+            <div class="demo-section-label">Quick Demo Access</div>
             <div id="doctorQuickSelect" class="demo-chip-group"></div>
           </div>
         </div>
 
         <!-- 3. Admin Auth Card -->
         <div class="auth-role-card" id="authCardAdmin" role="tabpanel" aria-labelledby="authTabAdmin" style="display:none;">
-          <div class="auth-card-heading">
-            <h2>Admin Sign In</h2>
-            <p>Secure portal for hospital governance, practitioner credentials, and system audit logs.</p>
-          </div>
           <form id="adminAuthForm" onsubmit="handleAdminAuthSubmit(event)" class="auth-form" novalidate>
             <div class="form-group">
               <label for="adminPasswordInput">Administrator Master Key / Password</label>
@@ -197,15 +197,12 @@
               </div>
             </div>
             <div class="auth-form-actions">
-              <button type="submit" class="btn btn-auth-primary btn-block">
-                <i class="fa-solid fa-shield-halved"></i> Sign In to Admin Portal
-              </button>
+              <button type="submit" class="btn btn-auth-primary btn-block">Sign In</button>
             </div>
           </form>
 
-          <!-- Compact Quick Demo Access -->
           <div class="auth-demo-section">
-            <div class="demo-section-label"><i class="fa-solid fa-flask-vial"></i> QUICK DEMO ACCESS</div>
+            <div class="demo-section-label">Quick Demo Access</div>
             <div class="demo-chip-group">
               <button type="button" class="chip-btn" onclick="quickLoginAdmin()">
                 <i class="fa-solid fa-shield-halved"></i> Admin Master
@@ -216,12 +213,11 @@
       </section>
     </main>
 
-    <!-- Subtle Bottom Footer -->
+    <!-- Subtle Footer -->
     <footer class="auth-minimal-footer">
-      <p>&copy; 2026 KIANVISION HEALTH System. All clinical operations secured &amp; encrypted.</p>
-      <div class="auth-footer-links">
-        <span><i class="fa-solid fa-shield-halved"></i> HIPAA Verified</span> &bull; <span>Role-Based Access</span> &bull; <span>Confidential Health Network</span>
-      </div>
+      <span>&copy; 2026 KIANVISION HEALTH</span>
+      <span>&middot;</span>
+      <span>Secure &middot; Role-Based Access &middot; Clinical Integrity</span>
     </footer>
   </div><!-- /#authLayout -->
 
