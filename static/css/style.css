@@ -2778,20 +2778,19 @@ a {
   align-items: stretch;
 }
 
-/* Left Showcase Panel (Consistent Light Clinical Card Language) */
+/* Left Showcase Panel */
 .auth-showcase-panel {
   position: relative;
-  background: linear-gradient(155deg, #FFFFFF 0%, #F7FAF8 60%, #EBF3EE 100%);
-  color: var(--text-primary);
+  background: linear-gradient(155deg, var(--primary) 0%, var(--primary-dark) 100%);
+  color: #FFFFFF;
   border-radius: 20px;
   padding: 1.55rem 1.85rem;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   overflow: hidden;
-  box-shadow: 0 16px 44px rgba(23, 74, 58, 0.07);
-  border: 1px solid var(--border);
-  transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  box-shadow: 0 20px 48px rgba(16, 56, 43, 0.2);
+  border: 1px solid rgba(120, 166, 143, 0.24);
 }
 
 .showcase-ornament {
@@ -2822,29 +2821,29 @@ a {
   width: 42px;
   height: 42px;
   font-size: 1.2rem;
-  background: var(--primary);
+  background: rgba(227, 239, 232, 0.14);
   color: var(--accent-soft);
-  border: 1px solid rgba(23, 74, 58, 0.18);
-  box-shadow: 0 6px 16px rgba(23, 74, 58, 0.16);
+  border: 1px solid rgba(120, 166, 143, 0.35);
+  box-shadow: none;
 }
 
 .showcase-brand-title {
   font-family: var(--font-heading);
   font-size: 1.15rem;
   font-weight: 800;
-  color: var(--text-primary);
+  color: #FFFFFF;
   letter-spacing: -0.01em;
   margin: 0;
 }
 
 .showcase-brand-title span {
-  color: var(--primary);
-  font-weight: 700;
+  color: var(--accent);
+  font-weight: 600;
 }
 
 .showcase-brand-tagline {
   font-size: 0.76rem;
-  color: var(--text-secondary);
+  color: #B8CFC3;
   margin: 2px 0 0 0;
 }
 
@@ -2852,7 +2851,7 @@ a {
   font-family: var(--font-heading);
   font-size: 1.48rem;
   font-weight: 700;
-  color: var(--text-primary);
+  color: #FFFFFF;
   line-height: 1.22;
   letter-spacing: -0.02em;
   margin-bottom: 0.5rem;
@@ -2860,7 +2859,7 @@ a {
 
 .showcase-lead {
   font-size: 0.85rem;
-  color: var(--text-secondary);
+  color: #D2E3DA;
   line-height: 1.45;
   margin-bottom: 1rem;
 }
@@ -2883,9 +2882,9 @@ a {
   height: 36px;
   min-width: 36px;
   border-radius: 10px;
-  background: var(--accent-soft);
-  border: 1px solid var(--border);
-  color: var(--primary);
+  background: rgba(227, 239, 232, 0.12);
+  border: 1px solid rgba(120, 166, 143, 0.25);
+  color: var(--accent-soft);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2896,14 +2895,14 @@ a {
   display: block;
   font-size: 0.9rem;
   font-weight: 600;
-  color: var(--text-primary);
+  color: #FFFFFF;
   margin-bottom: 2px;
 }
 
 .showcase-pillars span {
   display: block;
   font-size: 0.8rem;
-  color: var(--text-secondary);
+  color: #B8CFC3;
   line-height: 1.4;
 }
 
@@ -2914,46 +2913,14 @@ a {
   align-items: center;
   gap: 0.5rem;
   padding: 0.45rem 0.85rem;
-  background: var(--accent-soft);
-  border: 1px solid var(--border);
+  background: rgba(16, 56, 43, 0.55);
+  border: 1px solid rgba(120, 166, 143, 0.28);
   border-radius: var(--radius-full);
   font-size: 0.74rem;
   font-weight: 600;
-  color: var(--primary);
+  color: var(--accent-soft);
   width: fit-content;
   margin-top: 1.25rem;
-}
-
-/* Role-Aware Doctor Auth Palette (Matches Plum / Lavender / Peach Doctor Portal) */
-#authLayout[data-auth-role="doctor"] {
-  --primary: #4A304F;
-  --primary-dark: #352238;
-  --primary-light: #6A4A70;
-  --accent: #9B83A8;
-  --accent-soft: #E9E1EC;
-  --border: #E4DDE5;
-  --text-primary: #29232A;
-  --text-secondary: #756C75;
-}
-
-#authLayout[data-auth-role="doctor"] .auth-showcase-panel {
-  background: linear-gradient(155deg, #FFFFFF 0%, #FAF6FA 60%, #EFE7F1 100%);
-  box-shadow: 0 16px 44px rgba(53, 34, 56, 0.08);
-}
-
-#authLayout[data-auth-role="doctor"] .auth-role-tabs {
-  background: #EFEAEF;
-}
-
-#authLayout[data-auth-role="doctor"] .auth-demo-section {
-  background: #FAF6FA;
-  border-color: #9B83A8;
-}
-
-#authLayout[data-auth-role="doctor"] .chip-btn:hover {
-  background: #F7E8E2;
-  border-color: #E8B7A8;
-  color: #4A304F;
 }
 
 /* Right Auth Form Panel */
@@ -4221,10 +4188,10 @@ body.role-doctor .backdrop-curves {
 /* Dark Plum Vertical Navigation Rail */
 @media (min-width: 961px) {
   body.role-doctor .app-sidebar {
-    position: relative;
-    height: auto;
-    min-height: calc(100vh - 64px);
-    align-self: stretch;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    align-self: flex-start;
   }
 }
 
@@ -4721,6 +4688,25 @@ body.role-doctor .empty-state-clinical .esc-icon {
   color: #4A304F;
 }
 
+/* Lavender Skeleton Loaders (Doctor Portal) */
+body.role-doctor .skeleton-block,
+body.role-doctor .doctor-skeleton {
+  background: linear-gradient(90deg, #E9E1EC 25%, #F6F1F6 50%, #E9E1EC 75%);
+  background-size: 200% 100%;
+  border-radius: 12px;
+  animation: doctorSkeletonPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes doctorSkeletonPulse {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* Compact Mobile Bottom Navigation (Doctor Portal) */
+.doctor-mobile-bottom-nav {
+  display: none;
+}
+
 /* Doctor Portal Responsive Breakpoints */
 @media (max-width: 1024px) {
   .doctor-editorial-top-grid {
@@ -4732,43 +4718,35 @@ body.role-doctor .empty-state-clinical .esc-icon {
   }
 }
 
-/* Compact Mobile Bottom Navigation (Doctor Portal) */
-.doctor-mobile-bottom-nav {
-  display: none;
-}
-
 @media (max-width: 768px) {
   body.role-doctor .doctor-hero-actions {
     align-items: flex-start;
   }
 
-  .dcs-primary-num {
-    font-size: 2.75rem;
-  }
-
+  /* Mobile priority: Doctor identity -> Next appointment -> Today's care */
   body.role-doctor .doctor-next-featured {
     order: -1;
   }
 
   body.role-doctor .main-content {
-    padding-bottom: 5rem;
+    padding-bottom: 5.25rem;
   }
 
-  body.role-doctor .doctor-mobile-bottom-nav {
+  .doctor-mobile-bottom-nav {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     position: fixed;
     left: 0;
     right: 0;
     bottom: 0;
-    z-index: 90;
+    z-index: 95;
     background: #352238;
     border-top: 1px solid rgba(233, 225, 236, 0.16);
     padding: 0.45rem 0.25rem;
-    box-shadow: 0 -6px 20px rgba(53, 34, 56, 0.18);
+    box-shadow: 0 -6px 20px rgba(53, 34, 56, 0.22);
   }
 
-  .doctor-mobile-bottom-nav .dmbn-item {
+  .dmbn-item {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -4777,16 +4755,20 @@ body.role-doctor .empty-state-clinical .esc-icon {
     background: transparent;
     border: none;
     color: #E9E1EC;
-    font-family: var(--font-sans);
+    font-family: 'DM Sans', sans-serif;
     font-size: 0.68rem;
     font-weight: 600;
-    padding: 0.35rem 0.2rem;
+    padding: 0.3rem 0.15rem;
     cursor: pointer;
   }
 
-  .doctor-mobile-bottom-nav .dmbn-item i {
+  .dmbn-item i {
     font-size: 0.95rem;
     color: #E8B7A8;
+  }
+
+  .dcs-primary-num {
+    font-size: 2.75rem;
   }
 }
 

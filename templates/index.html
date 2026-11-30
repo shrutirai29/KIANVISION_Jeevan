@@ -867,6 +867,25 @@
             </div>
           </div>
 
+          <!-- Compact Mobile Quick Navigation (Doctor Portal <= 768px) -->
+          <nav class="doctor-mobile-bottom-nav" aria-label="Doctor mobile quick navigation">
+            <button type="button" class="dmbn-item" onclick="showDoctorTab('dashboard')">
+              <i class="fa-solid fa-sparkles fa-wand-magic-sparkles"></i><span>Dashboard</span>
+            </button>
+            <button type="button" class="dmbn-item" onclick="showDoctorTab('queue')">
+              <i class="fa-solid fa-list-check"></i><span>Queue</span>
+            </button>
+            <button type="button" class="dmbn-item" onclick="showDoctorTab('patients')">
+              <i class="fa-regular fa-heart"></i><span>Patients</span>
+            </button>
+            <button type="button" class="dmbn-item" onclick="showDoctorTab('completed')">
+              <i class="fa-regular fa-gem"></i><span>Records</span>
+            </button>
+            <button type="button" class="dmbn-item" onclick="showDoctorTab('profile')">
+              <i class="fa-regular fa-id-badge"></i><span>Profile</span>
+            </button>
+          </nav>
+
           <!-- Doctor Tab 2: Today's Queue -->
           <div id="tabDoctorQueue" class="sub-tab-content">
             <div class="section-title-wrap">
@@ -1004,25 +1023,6 @@
           </div>
 
         </div>
-
-        <!-- Compact Mobile Bottom Navigation (Doctor Portal <= 768px) -->
-        <nav class="doctor-mobile-bottom-nav" aria-label="Doctor mobile navigation">
-          <button type="button" class="dmbn-item" onclick="showDoctorTab('dashboard')">
-            <i class="fa-solid fa-wand-magic-sparkles"></i><span>Dashboard</span>
-          </button>
-          <button type="button" class="dmbn-item" onclick="showDoctorTab('queue')">
-            <i class="fa-solid fa-list-check"></i><span>Queue</span>
-          </button>
-          <button type="button" class="dmbn-item" onclick="showDoctorTab('patients')">
-            <i class="fa-regular fa-heart"></i><span>Patients</span>
-          </button>
-          <button type="button" class="dmbn-item" onclick="showDoctorTab('completed')">
-            <i class="fa-regular fa-gem"></i><span>Records</span>
-          </button>
-          <button type="button" class="dmbn-item" onclick="showDoctorTab('profile')">
-            <i class="fa-regular fa-id-badge"></i><span>Profile</span>
-          </button>
-        </nav>
       </section>
 
       <!-- ================================================================= -->
