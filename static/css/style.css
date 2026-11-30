@@ -2,67 +2,74 @@
    KIANVISION HEALTH — Emerald Clinical Identity Design System
    Visual Identity: NO BLUE
    Palette:
-   - Primary Forest Emerald:   #174A3A
-   - Dark Forest:              #10382B
-   - Clinical Green:           #2F6B55
-   - Sage Accent:              #78A68F
-   - Pale Sage Soft:           #E3EFE8
-   - Warm Ivory Background:    #F7F6F1
+   - Primary Forest Emerald:   #4A304F
+   - Dark Forest:              #352238
+   - Clinical Green:           #6A4A70
+   - Sage Accent:              #9B83A8
+   - Pale Sage Soft:           #E9E1EC
+   - Warm Ivory Background:    #F6F1F6
    - Clean White Surface:      #FFFFFF
    - Charcoal Primary Text:    #17211D
    - Gray-Green Secondary:     #66736C
-   - Sage Border:              #DCE3DE
+   - Sage Border:              #E4DDE5
    - Semantic Status:
-       Scheduled:              #174A3A (Soft: #E3EFE8)
-       Completed:              #3F8F6B (Soft: #E6F3ED)
+       Scheduled:              #4A304F (Soft: #E9E1EC)
+       Completed:              #78977F (Soft: #E6F3ED)
        Rescheduled:            #8067A5 (Soft: #F4EFF9)
-       Cancelled:              #B85450 (Soft: #FAEBEA)
-       Pending:                #C58B32 (Soft: #FAF3E8)
+       Cancelled:              #B96D72 (Soft: #FAEBEA)
+       Pending:                #C99B4A (Soft: #FAF3E8)
    ========================================================================== */
 
 :root {
-  --primary: #174A3A;
-  --primary-dark: #10382B;
-  --primary-light: #2F6B55;
+  --primary: #4A304F;
+  --primary-dark: #352238;
+  --primary-light: #6A4A70;
 
-  --accent: #78A68F;
-  --accent-soft: #E3EFE8;
-  --accent-hover: #5d8b74;
+  --accent: #9B83A8;
+  --accent-soft: #E9E1EC;
+  --accent-hover: #8C7898;
 
-  --background: #F7F6F1;
+  --peach: #E8B7A8;
+  --peach-soft: #F7E8E2;
+
+  --background: #F6F1F6;
   --surface: #FFFFFF;
 
-  --text-primary: #17211D;
-  --text-secondary: #66736C;
+  --text-primary: #29232A;
+  --text-secondary: #756C75;
 
-  --border: #DCE3DE;
-  --border-light: #EBEFEA;
+  --border: #E4DDE5;
+  --border-light: #EFEAEF;
 
-  /* Semantic Status Colors (NO BLUE) */
-  --success: #3F8F6B;
-  --warning: #C58B32;
-  --danger: #B85450;
-  --purple: #8067A5;
+  /* Semantic Status Colors (Unified Plum / Lavender / Peach / Sage / Rose / Gold — NO BLUE) */
+  --success: #78977F;
+  --success-soft: #E4EEE6;
+  --warning: #C99B4A;
+  --warning-soft: #F5EBD4;
+  --danger: #B96D72;
+  --danger-soft: #F4E1E3;
+  --purple: #9B83A8;
+  --info: #8C7898;
 
-  --status-scheduled: #174A3A;
-  --status-scheduled-bg: #E3EFE8;
-  --status-rescheduled: #8067A5;
-  --status-rescheduled-bg: #F4EFF9;
-  --status-completed: #3F8F6B;
-  --status-completed-bg: #E6F3ED;
-  --status-cancelled: #B85450;
-  --status-cancelled-bg: #FAEBEA;
-  --status-pending: #C58B32;
-  --status-pending-bg: #FAF3E8;
+  --status-scheduled: #4A304F;
+  --status-scheduled-bg: #E9E1EC;
+  --status-rescheduled: #8A4F3E;
+  --status-rescheduled-bg: #F7E8E2;
+  --status-completed: #46664D;
+  --status-completed-bg: #E4EEE6;
+  --status-cancelled: #8F454A;
+  --status-cancelled-bg: #F4E1E3;
+  --status-pending: #8C6723;
+  --status-pending-bg: #F5EBD4;
 
-  --font-sans: 'Inter', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-heading: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  --font-sans: 'DM Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-heading: 'DM Serif Display', 'Plus Jakarta Sans', Georgia, serif;
 
-  /* Elevation Shadows with Emerald Ambient Tint */
-  --shadow-sm: 0 1px 3px rgba(23, 74, 58, 0.05);
-  --shadow-md: 0 4px 10px rgba(23, 74, 58, 0.06);
-  --shadow-lg: 0 8px 30px rgba(23, 74, 58, 0.08);
-  --shadow-card: 0 8px 30px rgba(23, 74, 58, 0.06);
+  /* Elevation Shadows with Plum Ambient Tint */
+  --shadow-sm: 0 2px 6px rgba(53, 34, 56, 0.04);
+  --shadow-md: 0 6px 18px rgba(53, 34, 56, 0.06);
+  --shadow-lg: 0 14px 36px rgba(53, 34, 56, 0.09);
+  --shadow-card: 0 8px 28px rgba(53, 34, 56, 0.055);
 
   /* Radii */
   --radius-sm: 6px;
@@ -132,10 +139,10 @@ a {
   overflow: hidden;
   background-color: var(--background);
   background-image:
-    radial-gradient(circle at 88% 12%, rgba(120, 166, 143, 0.14) 0%, transparent 42%),
-    radial-gradient(circle at 12% 88%, rgba(23, 74, 58, 0.06) 0%, transparent 45%),
-    linear-gradient(to right, rgba(23, 74, 58, 0.018) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(23, 74, 58, 0.018) 1px, transparent 1px);
+    radial-gradient(circle at 88% 12%, rgba(155, 131, 168, 0.14) 0%, transparent 42%),
+    radial-gradient(circle at 12% 88%, rgba(74, 48, 79, 0.06) 0%, transparent 45%),
+    linear-gradient(to right, rgba(74, 48, 79, 0.018) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(74, 48, 79, 0.018) 1px, transparent 1px);
   background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
 }
 
@@ -151,7 +158,7 @@ a {
   height: 420px;
   top: -140px;
   right: -100px;
-  background: radial-gradient(circle, rgba(120, 166, 143, 0.28), transparent 70%);
+  background: radial-gradient(circle, rgba(155, 131, 168, 0.28), transparent 70%);
 }
 
 .backdrop-orb-bottom {
@@ -159,7 +166,7 @@ a {
   height: 380px;
   bottom: -140px;
   left: -100px;
-  background: radial-gradient(circle, rgba(47, 107, 85, 0.14), transparent 70%);
+  background: radial-gradient(circle, rgba(106, 74, 112, 0.14), transparent 70%);
 }
 
 .backdrop-curves {
@@ -183,7 +190,7 @@ a {
   align-items: center;
   justify-content: space-between;
   padding: 0 1.5rem;
-  box-shadow: 0 2px 12px rgba(23, 74, 58, 0.04);
+  box-shadow: 0 2px 12px rgba(74, 48, 79, 0.04);
 }
 
 .header-left {
@@ -220,7 +227,7 @@ a {
   align-items: center;
   justify-content: center;
   font-size: 1.25rem;
-  box-shadow: 0 4px 10px rgba(23, 74, 58, 0.25);
+  box-shadow: 0 4px 10px rgba(74, 48, 79, 0.25);
 }
 
 .brand-title {
@@ -271,7 +278,7 @@ a {
 .role-btn.active {
   background: var(--surface);
   color: var(--primary);
-  box-shadow: 0 2px 6px rgba(23, 74, 58, 0.1);
+  box-shadow: 0 2px 6px rgba(74, 48, 79, 0.1);
 }
 
 /* Header Right Actions */
@@ -599,7 +606,7 @@ a {
 .menu-label {
   font-size: 0.68rem;
   font-weight: 700;
-  color: rgba(227, 239, 232, 0.6);
+  color: rgba(233, 225, 236, 0.6);
   letter-spacing: 0.6px;
   padding: 0.5rem 0.85rem;
   margin-bottom: 0.25rem;
@@ -611,7 +618,7 @@ a {
   gap: 0.85rem;
   padding: 0.7rem 0.85rem;
   border-radius: var(--radius-md);
-  color: #E3EFE8;
+  color: #E9E1EC;
   font-size: 0.9rem;
   font-weight: 500;
   text-decoration: none;
@@ -659,7 +666,7 @@ a {
   gap: 8px;
   font-size: 0.78rem;
   font-weight: 600;
-  color: #E3EFE8;
+  color: #E9E1EC;
   margin-bottom: 0.5rem;
 }
 
@@ -667,7 +674,7 @@ a {
   display: flex;
   flex-direction: column;
   font-size: 0.72rem;
-  color: #B8CFC3;
+  color: #D8C9DF;
   line-height: 1.35;
 }
 
@@ -682,7 +689,7 @@ a {
   gap: 6px;
   font-size: 0.75rem;
   font-weight: 600;
-  color: #E3EFE8;
+  color: #E9E1EC;
   background: rgba(255, 255, 255, 0.12);
   padding: 4px 10px;
   border-radius: var(--radius-full);
@@ -704,7 +711,7 @@ a {
 
 .footer-meta {
   font-size: 0.7rem;
-  color: rgba(227, 239, 232, 0.6);
+  color: rgba(233, 225, 236, 0.6);
   margin-top: 6px;
 }
 
@@ -743,12 +750,12 @@ a {
   min-height: 120px;
   max-height: 150px;
   border-radius: var(--radius-lg);
-  border: 1px solid rgba(120, 166, 143, 0.25);
+  border: 1px solid rgba(155, 131, 168, 0.25);
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 1.5rem;
-  box-shadow: 0 12px 32px rgba(16, 56, 43, 0.14);
+  box-shadow: 0 12px 32px rgba(53, 34, 56, 0.14);
 }
 
 .welcome-banner::after {
@@ -759,7 +766,7 @@ a {
   right: -40px;
   top: -80px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(120, 166, 143, 0.18), transparent 70%);
+  background: radial-gradient(circle, rgba(155, 131, 168, 0.18), transparent 70%);
   pointer-events: none;
 }
 
@@ -781,7 +788,7 @@ a {
 }
 
 .banner-text p {
-  color: #DCE3DE;
+  color: #E4DDE5;
   font-size: 0.88rem;
   margin-top: 3px;
 }
@@ -819,7 +826,7 @@ a {
   display: flex;
   align-items: center;
   gap: 1rem;
-  box-shadow: 0 4px 16px rgba(23, 74, 58, 0.04);
+  box-shadow: 0 4px 16px rgba(74, 48, 79, 0.04);
   transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
@@ -829,7 +836,7 @@ a {
 
 .metric-card:hover {
   transform: translateY(-3px);
-  box-shadow: 0 10px 26px rgba(23, 74, 58, 0.08);
+  box-shadow: 0 10px 26px rgba(74, 48, 79, 0.08);
   border-color: var(--accent);
 }
 
@@ -1699,7 +1706,7 @@ a {
 
 .btn-outline.is-loading::after,
 .btn-outline-sm.is-loading::after {
-  border: 2px solid rgba(23, 74, 58, 0.2);
+  border: 2px solid rgba(74, 48, 79, 0.2);
   border-top-color: var(--primary);
 }
 
@@ -1734,7 +1741,7 @@ a {
 .form-control:focus {
   outline: none;
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(23, 74, 58, 0.15);
+  box-shadow: 0 0 0 3px rgba(74, 48, 79, 0.15);
 }
 
 .form-control-sm {
@@ -1840,7 +1847,7 @@ a {
 .pill-btn.active {
   background: var(--surface);
   color: var(--primary);
-  box-shadow: 0 2px 4px rgba(23, 74, 58, 0.08);
+  box-shadow: 0 2px 4px rgba(74, 48, 79, 0.08);
 }
 
 /* Search Box Pill */
@@ -2230,7 +2237,7 @@ a {
 }
 
 .data-table tr:hover td {
-  background: #F4F8F5;
+  background: #FAF6FA;
 }
 
 .user-inline-cell {
@@ -2277,7 +2284,7 @@ a {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(16, 56, 43, 0.55);
+  background: rgba(53, 34, 56, 0.55);
   backdrop-filter: blur(4px);
   z-index: 1000;
   display: none;
@@ -2293,7 +2300,7 @@ a {
 .modal-dialog {
   background: var(--surface);
   border-radius: var(--radius-lg);
-  box-shadow: 0 20px 60px rgba(23, 74, 58, 0.2);
+  box-shadow: 0 20px 60px rgba(74, 48, 79, 0.2);
   width: 100%;
   max-width: 560px;
   max-height: 90vh;
@@ -2789,8 +2796,8 @@ a {
   flex-direction: column;
   justify-content: space-between;
   overflow: hidden;
-  box-shadow: 0 20px 48px rgba(16, 56, 43, 0.2);
-  border: 1px solid rgba(120, 166, 143, 0.24);
+  box-shadow: 0 20px 48px rgba(53, 34, 56, 0.2);
+  border: 1px solid rgba(155, 131, 168, 0.24);
 }
 
 .showcase-ornament {
@@ -2821,9 +2828,9 @@ a {
   width: 42px;
   height: 42px;
   font-size: 1.2rem;
-  background: rgba(227, 239, 232, 0.14);
+  background: rgba(233, 225, 236, 0.14);
   color: var(--accent-soft);
-  border: 1px solid rgba(120, 166, 143, 0.35);
+  border: 1px solid rgba(155, 131, 168, 0.35);
   box-shadow: none;
 }
 
@@ -2843,7 +2850,7 @@ a {
 
 .showcase-brand-tagline {
   font-size: 0.76rem;
-  color: #B8CFC3;
+  color: #D8C9DF;
   margin: 2px 0 0 0;
 }
 
@@ -2859,7 +2866,7 @@ a {
 
 .showcase-lead {
   font-size: 0.85rem;
-  color: #D2E3DA;
+  color: #E9E1EC;
   line-height: 1.45;
   margin-bottom: 1rem;
 }
@@ -2882,8 +2889,8 @@ a {
   height: 36px;
   min-width: 36px;
   border-radius: 10px;
-  background: rgba(227, 239, 232, 0.12);
-  border: 1px solid rgba(120, 166, 143, 0.25);
+  background: rgba(233, 225, 236, 0.12);
+  border: 1px solid rgba(155, 131, 168, 0.25);
   color: var(--accent-soft);
   display: flex;
   align-items: center;
@@ -2902,7 +2909,7 @@ a {
 .showcase-pillars span {
   display: block;
   font-size: 0.8rem;
-  color: #B8CFC3;
+  color: #D8C9DF;
   line-height: 1.4;
 }
 
@@ -2913,8 +2920,8 @@ a {
   align-items: center;
   gap: 0.5rem;
   padding: 0.45rem 0.85rem;
-  background: rgba(16, 56, 43, 0.55);
-  border: 1px solid rgba(120, 166, 143, 0.28);
+  background: rgba(53, 34, 56, 0.55);
+  border: 1px solid rgba(155, 131, 168, 0.28);
   border-radius: var(--radius-full);
   font-size: 0.74rem;
   font-weight: 600;
@@ -2971,7 +2978,7 @@ a {
   align-items: center;
   justify-content: center;
   font-size: 1.75rem;
-  box-shadow: 0 8px 24px rgba(23, 74, 58, 0.18);
+  box-shadow: 0 8px 24px rgba(74, 48, 79, 0.18);
   margin-bottom: 0.85rem;
   transition: transform 0.2s ease;
 }
@@ -3018,14 +3025,14 @@ a {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 18px;
-  box-shadow: 0 16px 44px rgba(23, 74, 58, 0.08);
+  box-shadow: 0 16px 44px rgba(74, 48, 79, 0.08);
   overflow: hidden;
 }
 
 /* Role Selector Tabs */
 .auth-role-tabs {
   display: flex;
-  background: #EAEFEA;
+  background: #EFEAEF;
   padding: 6px;
   border-bottom: 1px solid var(--border);
   gap: 6px;
@@ -3058,7 +3065,7 @@ a {
   background: var(--surface);
   color: var(--primary);
   border-color: var(--border);
-  box-shadow: 0 2px 8px rgba(23, 74, 58, 0.06);
+  box-shadow: 0 2px 8px rgba(74, 48, 79, 0.06);
 }
 
 .auth-tab-btn i {
@@ -3181,7 +3188,7 @@ a {
 .auth-demo-section {
   margin-top: 0.8rem;
   padding: 0.62rem 0.85rem;
-  background: #F4F8F5;
+  background: #FAF6FA;
   border: 1px dashed var(--accent);
   border-radius: 12px;
 }
@@ -3474,13 +3481,13 @@ h1, h2, h3, h4,
 
 /* Panel & Content Cards Elevation */
 .panel-card {
-  border: 1px solid rgba(220, 227, 222, 0.9);
-  box-shadow: 0 2px 10px rgba(23, 74, 58, 0.04);
+  border: 1px solid rgba(228, 221, 229, 0.9);
+  box-shadow: 0 2px 10px rgba(74, 48, 79, 0.04);
   transition: box-shadow 0.22s ease, border-color 0.22s ease;
 }
 
 .panel-card:hover {
-  box-shadow: 0 6px 22px rgba(23, 74, 58, 0.065);
+  box-shadow: 0 6px 22px rgba(74, 48, 79, 0.065);
 }
 
 /* Doctor Cards (Compact & Directory) */
@@ -3494,12 +3501,12 @@ h1, h2, h3, h4,
 .doctor-card-compact:hover,
 .doctor-card-item:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(23, 74, 58, 0.09);
+  box-shadow: 0 8px 20px rgba(74, 48, 79, 0.09);
   border-color: var(--accent);
 }
 
 .dcc-avatar {
-  box-shadow: inset 0 0 0 1px rgba(23, 74, 58, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(74, 48, 79, 0.12);
 }
 
 /* Appointment Cards Refinement */
@@ -3510,7 +3517,7 @@ h1, h2, h3, h4,
 
 .appointment-card:hover {
   transform: translateY(-1px);
-  box-shadow: 0 6px 18px rgba(23, 74, 58, 0.075);
+  box-shadow: 0 6px 18px rgba(74, 48, 79, 0.075);
 }
 
 /* Time Slot Pills Tactile Polish */
@@ -3522,11 +3529,11 @@ h1, h2, h3, h4,
 
 .slot-pill:hover:not(.booked):not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 3px 10px rgba(23, 74, 58, 0.1);
+  box-shadow: 0 3px 10px rgba(74, 48, 79, 0.1);
 }
 
 .slot-pill.active {
-  box-shadow: 0 4px 12px rgba(23, 74, 58, 0.24);
+  box-shadow: 0 4px 12px rgba(74, 48, 79, 0.24);
 }
 
 .slot-pill.booked {
@@ -3558,12 +3565,12 @@ h1, h2, h3, h4,
 .modal-backdrop {
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  background: rgba(16, 56, 43, 0.42);
+  background: rgba(53, 34, 56, 0.42);
 }
 
 .modal-dialog {
-  border: 1px solid rgba(220, 227, 222, 0.9);
-  box-shadow: 0 24px 60px rgba(16, 56, 43, 0.22), 0 4px 16px rgba(16, 56, 43, 0.08);
+  border: 1px solid rgba(228, 221, 229, 0.9);
+  box-shadow: 0 24px 60px rgba(53, 34, 56, 0.22), 0 4px 16px rgba(53, 34, 56, 0.08);
 }
 
 /* Button Hierarchy & Tactile Feedback */
@@ -3577,7 +3584,7 @@ h1, h2, h3, h4,
 .btn-primary-sm:hover:not(:disabled),
 .btn-success:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(23, 74, 58, 0.22);
+  box-shadow: 0 4px 12px rgba(74, 48, 79, 0.22);
 }
 
 .btn-primary:active:not(:disabled),
@@ -3595,13 +3602,13 @@ h1, h2, h3, h4,
 .form-control:focus,
 .form-control-sm:focus {
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(23, 74, 58, 0.12);
+  box-shadow: 0 0 0 3px rgba(74, 48, 79, 0.12);
   outline: none;
 }
 
 /* Empty State Intentional Presentation */
 .empty-state {
-  background: linear-gradient(180deg, rgba(227, 239, 232, 0.22) 0%, rgba(255, 255, 255, 0) 100%);
+  background: linear-gradient(180deg, rgba(233, 225, 236, 0.22) 0%, rgba(255, 255, 255, 0) 100%);
   border: 1px dashed var(--border);
   border-radius: var(--radius-lg);
 }
@@ -3648,7 +3655,7 @@ h1, h2, h3, h4,
   background: linear-gradient(135deg, #FFFFFF 0%, #F8FBF9 62%, #E9F3ED 100%);
   border: 1px solid var(--border);
   border-radius: 22px;
-  box-shadow: 0 6px 24px rgba(23, 74, 58, 0.055);
+  box-shadow: 0 6px 24px rgba(74, 48, 79, 0.055);
 }
 
 .doctor-hero-art {
@@ -3683,7 +3690,7 @@ h1, h2, h3, h4,
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 8px 20px rgba(23, 74, 58, 0.2);
+  box-shadow: 0 8px 20px rgba(74, 48, 79, 0.2);
 }
 
 .doctor-hero-copy {
@@ -3764,7 +3771,7 @@ h1, h2, h3, h4,
   border: 1px solid var(--border);
   border-radius: 20px;
   padding: 1.35rem 1.45rem;
-  box-shadow: 0 3px 14px rgba(23, 74, 58, 0.045);
+  box-shadow: 0 3px 14px rgba(74, 48, 79, 0.045);
   cursor: pointer;
   transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
               box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1),
@@ -3773,7 +3780,7 @@ h1, h2, h3, h4,
 
 .doctor-kpi-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 10px 26px rgba(23, 74, 58, 0.09);
+  box-shadow: 0 10px 26px rgba(74, 48, 79, 0.09);
   border-color: var(--accent);
 }
 
@@ -3826,8 +3833,8 @@ h1, h2, h3, h4,
 
 /* Featured Next Appointment Card */
 .doctor-next-featured {
-  border: 1px solid rgba(47, 107, 85, 0.28);
-  box-shadow: 0 8px 26px rgba(23, 74, 58, 0.07);
+  border: 1px solid rgba(106, 74, 112, 0.28);
+  box-shadow: 0 8px 26px rgba(74, 48, 79, 0.07);
 }
 
 /* Two-Column Clinical Command Grid: Queue + Schedule Timeline */
@@ -3862,7 +3869,7 @@ h1, h2, h3, h4,
 
 .ct-item.is-active {
   background: var(--accent-soft);
-  border: 1px solid rgba(47, 107, 85, 0.25);
+  border: 1px solid rgba(106, 74, 112, 0.25);
 }
 
 .ct-time {
@@ -3906,7 +3913,7 @@ h1, h2, h3, h4,
 .ct-item.is-active .ct-dot {
   background: var(--primary);
   border-color: var(--primary);
-  box-shadow: 0 0 0 4px rgba(23, 74, 58, 0.16);
+  box-shadow: 0 0 0 4px rgba(74, 48, 79, 0.16);
 }
 
 .ct-item.is-completed .ct-dot {
@@ -4028,7 +4035,7 @@ h1, h2, h3, h4,
   padding: 2.25rem 1.5rem;
   border: 1px dashed var(--border);
   border-radius: 18px;
-  background: linear-gradient(180deg, rgba(227, 239, 232, 0.22) 0%, rgba(255, 255, 255, 0.6) 100%);
+  background: linear-gradient(180deg, rgba(233, 225, 236, 0.22) 0%, rgba(255, 255, 255, 0.6) 100%);
 }
 
 .empty-state-clinical.compact {
@@ -4185,9 +4192,9 @@ body.role-doctor .backdrop-curves {
   color: #4A304F;
 }
 
-/* Dark Plum Vertical Navigation Rail */
+/* Dark Plum Vertical Navigation Rail (Unified Across Patient, Doctor & Admin) */
 @media (min-width: 961px) {
-  body.role-doctor .app-sidebar {
+  .app-shell .app-sidebar {
     position: sticky;
     top: 0;
     height: 100vh;
@@ -4195,83 +4202,83 @@ body.role-doctor .backdrop-curves {
   }
 }
 
-body.role-doctor .app-sidebar {
+.app-shell .app-sidebar {
   background: linear-gradient(180deg, #352238 0%, #4A304F 100%);
   border-right: 1px solid rgba(255, 255, 255, 0.08);
   color: #F6F1F6;
 }
 
-body.role-doctor .sidebar-brand {
+.app-shell .sidebar-brand {
   border-bottom: 1px solid rgba(233, 225, 236, 0.14);
 }
 
-body.role-doctor .sidebar-brand .brand-logo-icon,
-body.role-doctor .brand-mark {
+.app-shell .sidebar-brand .brand-logo-icon,
+.app-shell .brand-mark {
   background: rgba(232, 183, 168, 0.16);
   color: #E8B7A8;
   border: 1px solid rgba(232, 183, 168, 0.3);
 }
 
-body.role-doctor .sidebar-brand .brand-title,
-body.role-doctor .sidebar-brand h1,
-body.role-doctor .sidebar-brand span {
+.app-shell .sidebar-brand .brand-title,
+.app-shell .sidebar-brand h1,
+.app-shell .sidebar-brand span {
   color: #FFFFFF;
 }
 
-body.role-doctor .sidebar-menu .menu-label {
+.app-shell .sidebar-menu .menu-label {
   color: #C7B8CE;
   font-size: 0.68rem;
   letter-spacing: 0.11em;
 }
 
-body.role-doctor .sidebar-menu .nav-item {
+.app-shell .sidebar-menu .nav-item {
   color: rgba(246, 241, 246, 0.84);
 }
 
-body.role-doctor .sidebar-menu .nav-item i {
+.app-shell .sidebar-menu .nav-item i {
   color: #D8C9DF;
 }
 
-body.role-doctor .sidebar-menu .nav-item:hover:not(.active) {
+.app-shell .sidebar-menu .nav-item:hover:not(.active) {
   background: rgba(255, 255, 255, 0.08);
   color: #FFFFFF;
 }
 
-body.role-doctor .sidebar-menu .nav-item.active {
+.app-shell .sidebar-menu .nav-item.active {
   background: rgba(232, 183, 168, 0.16);
   color: #FFFFFF;
   font-weight: 600;
 }
 
-body.role-doctor .sidebar-menu .nav-item.active i {
+.app-shell .sidebar-menu .nav-item.active i {
   color: #E8B7A8;
 }
 
-body.role-doctor .sidebar-menu .nav-item.active::before {
+.app-shell .sidebar-menu .nav-item.active::before {
   background: #E8B7A8;
 }
 
-body.role-doctor .sidebar-footer {
+.app-shell .sidebar-footer {
   border-top: 1px solid rgba(233, 225, 236, 0.14);
   background: rgba(28, 17, 30, 0.25);
 }
 
-body.role-doctor .sidebar-footer-status {
+.app-shell .sidebar-footer-status {
   color: #E8B7A8;
 }
 
-body.role-doctor .sidebar-footer-brand,
-body.role-doctor .sidebar-footer-brand strong {
+.app-shell .sidebar-footer-brand,
+.app-shell .sidebar-footer-brand strong {
   color: #E9E1EC;
 }
 
-/* Top Header in Doctor Portal */
-body.role-doctor .app-header {
-  background: rgba(255, 255, 255, 0.88);
+/* Top Header */
+.app-shell .app-header {
+  background: rgba(255, 255, 255, 0.9);
   border-bottom: 1px solid #E4DDE5;
 }
 
-body.role-doctor .notif-badge {
+.app-shell .notif-badge {
   background: #4A304F;
   color: #FFFFFF;
 }
