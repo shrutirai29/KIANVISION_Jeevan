@@ -4188,10 +4188,10 @@ body.role-doctor .backdrop-curves {
 /* Dark Plum Vertical Navigation Rail */
 @media (min-width: 961px) {
   body.role-doctor .app-sidebar {
-    position: sticky;
-    top: 0;
-    height: 100vh;
-    align-self: flex-start;
+    position: relative;
+    height: auto;
+    min-height: calc(100vh - 64px);
+    align-self: stretch;
   }
 }
 
@@ -4699,6 +4699,11 @@ body.role-doctor .empty-state-clinical .esc-icon {
   }
 }
 
+/* Compact Mobile Bottom Navigation (Doctor Portal) */
+.doctor-mobile-bottom-nav {
+  display: none;
+}
+
 @media (max-width: 768px) {
   body.role-doctor .doctor-hero-actions {
     align-items: flex-start;
@@ -4706,6 +4711,49 @@ body.role-doctor .empty-state-clinical .esc-icon {
 
   .dcs-primary-num {
     font-size: 2.75rem;
+  }
+
+  body.role-doctor .doctor-next-featured {
+    order: -1;
+  }
+
+  body.role-doctor .main-content {
+    padding-bottom: 5rem;
+  }
+
+  body.role-doctor .doctor-mobile-bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 90;
+    background: #352238;
+    border-top: 1px solid rgba(233, 225, 236, 0.16);
+    padding: 0.45rem 0.25rem;
+    box-shadow: 0 -6px 20px rgba(53, 34, 56, 0.18);
+  }
+
+  .doctor-mobile-bottom-nav .dmbn-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.2rem;
+    background: transparent;
+    border: none;
+    color: #E9E1EC;
+    font-family: var(--font-sans);
+    font-size: 0.68rem;
+    font-weight: 600;
+    padding: 0.35rem 0.2rem;
+    cursor: pointer;
+  }
+
+  .doctor-mobile-bottom-nav .dmbn-item i {
+    font-size: 0.95rem;
+    color: #E8B7A8;
   }
 }
 
