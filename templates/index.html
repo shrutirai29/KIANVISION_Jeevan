@@ -30,227 +30,172 @@
   <div id="toastContainer" class="toast-container"></div>
 
   <!-- ===================================================================== -->
-  <!-- STANDALONE AUTHENTICATION PAGE (Visible when logged out) -->
+  <!-- STANDALONE AUTHENTICATION PAGE (FULL-PAGE ARTWORK + FLOATING CARD)     -->
   <!-- ===================================================================== -->
   <div id="authLayout" class="auth-page-layout">
-    <div class="auth-split-wrapper">
-
-      <!-- Left Architectural Brand & Clinical Showcase Panel -->
-      <aside class="auth-showcase-panel">
-        <div class="showcase-ornament" aria-hidden="true">
-          <svg viewBox="0 0 400 400" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <circle cx="320" cy="80" r="160" stroke="#9B83A8" stroke-width="1" stroke-opacity="0.24"/>
-            <circle cx="320" cy="80" r="105" stroke="#9B83A8" stroke-width="1" stroke-opacity="0.18"/>
-            <path d="M-20 340C80 270 180 370 300 290C360 250 400 260 440 240" stroke="#E8B7A8" stroke-width="1.2" stroke-opacity="0.22"/>
-          </svg>
+    <!-- Minimal Floating Top Header -->
+    <header class="auth-floating-header">
+      <div class="auth-header-brand">
+        <div class="auth-header-mark" aria-hidden="true">
+          <i class="fa-solid fa-heart-pulse"></i>
         </div>
-
-        <div class="showcase-top">
-          <div class="showcase-brand-row">
-            <div class="auth-brand-mark">
-              <i class="fa-solid fa-heart-pulse"></i>
-            </div>
-            <div>
-              <h1 class="showcase-brand-title">KIANVISION <span>HEALTH</span></h1>
-              <p class="showcase-brand-tagline">Care, Connected. Healthcare, Simplified.</p>
-            </div>
-          </div>
-
-          <h2 class="showcase-headline">Calm, intelligent care coordination for modern clinics.</h2>
-          <p class="showcase-lead">
-            A unified digital healthcare platform connecting patients, attending physicians, and hospital operations with encrypted precision.
-          </p>
-
-          <ul class="showcase-pillars">
-            <li>
-              <span class="pillar-icon"><i class="fa-regular fa-calendar-check"></i></span>
-              <div>
-                <strong>Real-Time Slot Precision</strong>
-                <span>Atomic booking conflict protection across specialist schedules.</span>
-              </div>
-            </li>
-            <li>
-              <span class="pillar-icon"><i class="fa-solid fa-notes-medical"></i></span>
-              <div>
-                <strong>Immutable Clinical Records</strong>
-                <span>Structured diagnosis, prescriptions, and follow-up guidance.</span>
-              </div>
-            </li>
-            <li>
-              <span class="pillar-icon"><i class="fa-solid fa-shield-halved"></i></span>
-              <div>
-                <strong>HIPAA-Grade Governance</strong>
-                <span>Role-isolated portals with append-only operational audit trails.</span>
-              </div>
-            </li>
-          </ul>
+        <div class="auth-header-titles">
+          <span class="auth-header-name">KIANVISION <strong>HEALTH</strong></span>
+          <span class="auth-header-tagline">Care, Connected. Healthcare, Simplified.</span>
         </div>
+      </div>
+      <div class="auth-header-cta">
+        <span class="auth-header-prompt">New to KIANVISION HEALTH?</span>
+        <button type="button" class="auth-header-btn" onclick="openModal('registerPatientModal')">Create Account</button>
+      </div>
+    </header>
 
-        <div class="showcase-footer-pill">
-          <i class="fa-solid fa-lock"></i> 256-Bit Encrypted &bull; Role-Based Access &bull; Clinical Integrity
+    <!-- Main Composition: Lower-Left Illustration + Floating Center-Right Card -->
+    <main class="auth-composition-stage">
+      <!-- Subtle Left Branding + Decorative Healthcare Illustration -->
+      <div class="auth-visual-anchor">
+        <div class="auth-left-caption">
+          <span class="auth-caption-eyebrow">KIANVISION HEALTH</span>
+          <p>Care, Connected.<br>Healthcare, Simplified.</p>
         </div>
-      </aside>
-
-      <!-- Right Authentication Form Panel -->
-      <div class="auth-form-panel">
-        <!-- Mobile-only compact brand header (hidden on desktop split view) -->
-        <header class="auth-brand-header auth-mobile-brand">
-          <div class="auth-brand-mark">
-            <i class="fa-solid fa-heart-pulse"></i>
-          </div>
-          <h1 class="auth-brand-title">KIANVISION <span>HEALTH</span></h1>
-          <p class="auth-brand-tagline">Care, Connected. Healthcare, Simplified.</p>
-        </header>
-
-        <!-- Centered Authentication Card with Role Tabs -->
-        <div class="auth-card-container">
-        
-        <!-- Role Selector Tabs -->
-        <div class="auth-role-tabs" role="tablist" aria-label="Sign-in role selection">
-          <button type="button" class="auth-tab-btn active" id="authTabPatient" onclick="switchAuthRole('patient')" role="tab" aria-selected="true" aria-controls="authCardPatient">
-            <i class="fa-solid fa-hospital-user"></i> <span>Patient</span>
-          </button>
-          <button type="button" class="auth-tab-btn" id="authTabDoctor" onclick="switchAuthRole('doctor')" role="tab" aria-selected="false" aria-controls="authCardDoctor">
-            <i class="fa-solid fa-user-doctor"></i> <span>Doctor</span>
-          </button>
-          <button type="button" class="auth-tab-btn" id="authTabAdmin" onclick="switchAuthRole('admin')" role="tab" aria-selected="false" aria-controls="authCardAdmin">
-            <i class="fa-solid fa-shield-halved"></i> <span>Admin</span>
-          </button>
-        </div>
-
-        <!-- 1. Patient Auth Card -->
-        <div class="auth-role-card" id="authCardPatient" role="tabpanel" aria-labelledby="authTabPatient">
-          <div class="auth-card-heading">
-            <h2>Patient Sign In</h2>
-            <p>Access your medical appointments, prescriptions, and clinical history.</p>
-          </div>
-          <form id="patientAuthForm" onsubmit="handlePatientAuthSubmit(event)" class="auth-form" novalidate>
-            <div class="form-group">
-              <label for="patientLoginIdent">Registered Email or Patient ID</label>
-              <div class="input-with-icon">
-                <i class="fa-regular fa-envelope"></i>
-                <input type="text" id="patientLoginIdent" class="form-control" placeholder="Enter your email or patient ID" required autocomplete="username">
-              </div>
-            </div>
-            <div class="form-group">
-              <label for="patientLoginPassword">Password</label>
-              <div class="input-with-icon password-input-wrap">
-                <i class="fa-solid fa-lock"></i>
-                <input type="password" id="patientLoginPassword" class="form-control" placeholder="Enter your password" required autocomplete="current-password">
-                <button type="button" class="btn-toggle-pw" onclick="togglePasswordVisibility('patientLoginPassword', this)" aria-label="Toggle password visibility">
-                  <i class="fa-regular fa-eye"></i>
-                </button>
-              </div>
-            </div>
-            <div class="auth-form-actions">
-              <button type="submit" class="btn btn-primary btn-block">
-                <i class="fa-solid fa-arrow-right-to-bracket"></i> Sign In to Patient Portal
-              </button>
-              <div class="auth-divider"><span>or</span></div>
-              <button type="button" class="btn btn-outline btn-block" onclick="openModal('registerPatientModal')">
-                <i class="fa-solid fa-user-plus"></i> Create Patient Account
-              </button>
-            </div>
-          </form>
-
-          <!-- Visually Secondary Quick Demo Access -->
-          <div class="auth-demo-section">
-            <div class="demo-section-label">
-              <i class="fa-solid fa-flask-vial"></i> Quick Demo Access
-            </div>
-            <div id="patientQuickSelect" class="demo-chip-group"></div>
-          </div>
-        </div>
-
-        <!-- 2. Doctor Auth Card -->
-        <div class="auth-role-card" id="authCardDoctor" role="tabpanel" aria-labelledby="authTabDoctor" style="display:none;">
-          <div class="auth-card-heading">
-            <h2>Physician & Clinical Sign In</h2>
-            <p>Manage your daily patient queue, conduct consultations, and issue clinical records.</p>
-          </div>
-          <form id="doctorAuthForm" onsubmit="handleDoctorAuthSubmit(event)" class="auth-form" novalidate>
-            <div class="form-group">
-              <label for="doctorLoginIdent">Doctor ID or Full Name</label>
-              <div class="input-with-icon">
-                <i class="fa-solid fa-stethoscope"></i>
-                <input type="text" id="doctorLoginIdent" class="form-control" placeholder="Enter your doctor ID or name" required autocomplete="username">
-              </div>
-            </div>
-            <div class="form-group">
-              <label for="doctorLoginPassword">Password</label>
-              <div class="input-with-icon password-input-wrap">
-                <i class="fa-solid fa-lock"></i>
-                <input type="password" id="doctorLoginPassword" class="form-control" placeholder="Enter your password" required autocomplete="current-password">
-                <button type="button" class="btn-toggle-pw" onclick="togglePasswordVisibility('doctorLoginPassword', this)" aria-label="Toggle password visibility">
-                  <i class="fa-regular fa-eye"></i>
-                </button>
-              </div>
-            </div>
-            <div class="auth-form-actions">
-              <button type="submit" class="btn btn-primary btn-block">
-                <i class="fa-solid fa-arrow-right-to-bracket"></i> Sign In to Doctor Portal
-              </button>
-            </div>
-          </form>
-
-          <!-- Visually Secondary Quick Demo Access -->
-          <div class="auth-demo-section">
-            <div class="demo-section-label">
-              <i class="fa-solid fa-flask-vial"></i> Quick Demo Access
-            </div>
-            <div id="doctorQuickSelect" class="demo-chip-group"></div>
-          </div>
-        </div>
-
-        <!-- 3. Admin Auth Card -->
-        <div class="auth-role-card" id="authCardAdmin" role="tabpanel" aria-labelledby="authTabAdmin" style="display:none;">
-          <div class="auth-card-heading">
-            <h2>Hospital Administration Login</h2>
-            <p>Secure portal for hospital governance, practitioner credentials, and system audit logs.</p>
-          </div>
-          <form id="adminAuthForm" onsubmit="handleAdminAuthSubmit(event)" class="auth-form" novalidate>
-            <div class="form-group">
-              <label for="adminPasswordInput">Administrator Master Key / Password</label>
-              <div class="input-with-icon password-input-wrap">
-                <i class="fa-solid fa-key"></i>
-                <input type="password" id="adminPasswordInput" class="form-control" placeholder="Enter administrator password" required autocomplete="current-password">
-                <button type="button" class="btn-toggle-pw" onclick="togglePasswordVisibility('adminPasswordInput', this)" aria-label="Toggle password visibility">
-                  <i class="fa-regular fa-eye"></i>
-                </button>
-              </div>
-            </div>
-            <div class="auth-form-actions">
-              <button type="submit" class="btn btn-primary btn-block">
-                <i class="fa-solid fa-shield-halved"></i> Authenticate Administrator
-              </button>
-            </div>
-          </form>
-
-          <!-- Visually Secondary Quick Demo Access -->
-          <div class="auth-demo-section">
-            <div class="demo-section-label">
-              <i class="fa-solid fa-flask-vial"></i> Quick Demo Access
-            </div>
-            <div class="demo-chip-group">
-              <button type="button" class="chip-btn" onclick="quickLoginAdmin()">
-                <i class="fa-solid fa-shield-halved"></i> Admin Master
-              </button>
-            </div>
-          </div>
-        </div>
-
+        <img
+          src="/static/img/login-illustration.png"
+          alt="Plum healthcare reference books, stethoscope, and botanical plant"
+          class="auth-illustration-img"
+        >
       </div>
 
-      <!-- Minimal Auth Footer -->
-      <footer class="auth-minimal-footer">
-        <p>&copy; 2026 KIANVISION HEALTH System. All clinical operations secured &amp; encrypted.</p>
-        <div class="auth-footer-links">
-          <span>HIPAA Verified</span> &bull; <span>Role-Based Access</span> &bull; <span>Confidential Health Network</span>
-        </div>
-      </footer>
+      <!-- Floating Authentication Card -->
+      <section class="auth-floating-card" aria-label="Sign in">
+        <div class="auth-card-container">
+          <!-- Card Header -->
+          <div class="auth-card-top">
+            <div class="auth-card-badge" aria-hidden="true">
+              <i class="fa-solid fa-heart-pulse"></i>
+            </div>
+            <h1 class="auth-welcome-title">Welcome back</h1>
+            <p class="auth-welcome-subtitle">Sign in to your KIANVISION HEALTH workspace.</p>
+          </div>
 
-      </div><!-- /.auth-form-panel -->
-    </div><!-- /.auth-split-wrapper -->
+          <!-- Role Selector Tabs -->
+          <div class="auth-role-tabs" role="tablist" aria-label="Sign-in role selection">
+            <button type="button" class="auth-tab-btn active" id="authTabPatient" onclick="switchAuthRole('patient')" role="tab" aria-selected="true" aria-controls="authCardPatient">
+              <i class="fa-solid fa-hospital-user"></i> <span>Patient</span>
+            </button>
+            <button type="button" class="auth-tab-btn" id="authTabDoctor" onclick="switchAuthRole('doctor')" role="tab" aria-selected="false" aria-controls="authCardDoctor">
+              <i class="fa-solid fa-user-doctor"></i> <span>Doctor</span>
+            </button>
+            <button type="button" class="auth-tab-btn" id="authTabAdmin" onclick="switchAuthRole('admin')" role="tab" aria-selected="false" aria-controls="authCardAdmin">
+              <i class="fa-solid fa-shield-halved"></i> <span>Admin</span>
+            </button>
+          </div>
+
+          <!-- 1. Patient Auth Card -->
+          <div class="auth-role-card" id="authCardPatient" role="tabpanel" aria-labelledby="authTabPatient">
+            <form id="patientAuthForm" onsubmit="handlePatientAuthSubmit(event)" class="auth-form" novalidate>
+              <div class="form-group">
+                <label for="patientLoginIdent">Registered Email or Patient ID</label>
+                <div class="input-with-icon">
+                  <i class="fa-regular fa-envelope"></i>
+                  <input type="text" id="patientLoginIdent" class="form-control" placeholder="Enter your email or patient ID" required autocomplete="username">
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="patientLoginPassword">Password</label>
+                <div class="input-with-icon password-input-wrap">
+                  <i class="fa-solid fa-lock"></i>
+                  <input type="password" id="patientLoginPassword" class="form-control" placeholder="Enter your password" required autocomplete="current-password">
+                  <button type="button" class="btn-toggle-pw" onclick="togglePasswordVisibility('patientLoginPassword', this)" aria-label="Toggle password visibility">
+                    <i class="fa-regular fa-eye"></i>
+                  </button>
+                </div>
+              </div>
+              <div class="auth-form-actions">
+                <button type="submit" class="btn btn-auth-primary btn-block">Sign In</button>
+                <div class="auth-secondary-link">
+                  <span>New to KIANVISION HEALTH?</span>
+                  <button type="button" class="btn-link-plum" onclick="openModal('registerPatientModal')">Create a Patient Account</button>
+                </div>
+              </div>
+            </form>
+
+            <!-- Compact Quick Demo Access -->
+            <div class="auth-demo-section">
+              <div class="demo-section-label">QUICK DEMO ACCESS</div>
+              <div id="patientQuickSelect" class="demo-chip-group"></div>
+            </div>
+          </div>
+
+          <!-- 2. Doctor Auth Card -->
+          <div class="auth-role-card" id="authCardDoctor" role="tabpanel" aria-labelledby="authTabDoctor" style="display:none;">
+            <form id="doctorAuthForm" onsubmit="handleDoctorAuthSubmit(event)" class="auth-form" novalidate>
+              <div class="form-group">
+                <label for="doctorLoginIdent">Doctor ID or Full Name</label>
+                <div class="input-with-icon">
+                  <i class="fa-solid fa-stethoscope"></i>
+                  <input type="text" id="doctorLoginIdent" class="form-control" placeholder="Enter your doctor ID or name" required autocomplete="username">
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="doctorLoginPassword">Password</label>
+                <div class="input-with-icon password-input-wrap">
+                  <i class="fa-solid fa-lock"></i>
+                  <input type="password" id="doctorLoginPassword" class="form-control" placeholder="Enter your password" required autocomplete="current-password">
+                  <button type="button" class="btn-toggle-pw" onclick="togglePasswordVisibility('doctorLoginPassword', this)" aria-label="Toggle password visibility">
+                    <i class="fa-regular fa-eye"></i>
+                  </button>
+                </div>
+              </div>
+              <div class="auth-form-actions">
+                <button type="submit" class="btn btn-auth-primary btn-block">Sign In</button>
+              </div>
+            </form>
+
+            <!-- Compact Quick Demo Access -->
+            <div class="auth-demo-section">
+              <div class="demo-section-label">QUICK DEMO ACCESS</div>
+              <div id="doctorQuickSelect" class="demo-chip-group"></div>
+            </div>
+          </div>
+
+          <!-- 3. Admin Auth Card -->
+          <div class="auth-role-card" id="authCardAdmin" role="tabpanel" aria-labelledby="authTabAdmin" style="display:none;">
+            <form id="adminAuthForm" onsubmit="handleAdminAuthSubmit(event)" class="auth-form" novalidate>
+              <div class="form-group">
+                <label for="adminPasswordInput">Administrator Master Key / Password</label>
+                <div class="input-with-icon password-input-wrap">
+                  <i class="fa-solid fa-key"></i>
+                  <input type="password" id="adminPasswordInput" class="form-control" placeholder="Enter administrator password" required autocomplete="current-password">
+                  <button type="button" class="btn-toggle-pw" onclick="togglePasswordVisibility('adminPasswordInput', this)" aria-label="Toggle password visibility">
+                    <i class="fa-regular fa-eye"></i>
+                  </button>
+                </div>
+              </div>
+              <div class="auth-form-actions">
+                <button type="submit" class="btn btn-auth-primary btn-block">Sign In</button>
+              </div>
+            </form>
+
+            <!-- Compact Quick Demo Access -->
+            <div class="auth-demo-section">
+              <div class="demo-section-label">QUICK DEMO ACCESS</div>
+              <div class="demo-chip-group">
+                <button type="button" class="chip-btn" onclick="quickLoginAdmin()">
+                  <i class="fa-solid fa-shield-halved"></i> Admin Master
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Subtle Bottom Footer -->
+    <footer class="auth-minimal-footer">
+      <span>&copy; 2026 KIANVISION HEALTH</span>
+      <span class="auth-footer-dot">&bull;</span>
+      <span>Secure &middot; Role-Based Access &middot; Clinical Integrity</span>
+    </footer>
   </div><!-- /#authLayout -->
 
   <!-- ===================================================================== -->
